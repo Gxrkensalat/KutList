@@ -3,6 +3,7 @@
 
 #include "optimizer.h"
 #include "linearoptimizer.h"
+#include "shuffle.h"
 
 #include <QHash>
 
@@ -357,6 +358,9 @@ public:
             const Length y1 = std::min(panel.y + panel.h, panel.y + t.y + t.h);
             return Rect{x0, y0, std::max<Length>(0, x1 - x0), std::max<Length>(0, y1 - y0)};
         };
+        auto cutInside = [&](const Node &node) {
+            return node.cut == 1 ? node.pos < panel.h : node.pos < panel.w;
+        };
         // Skip cuts whose far side lies outside the panel.
         int cur = src;
         for (;;) {
@@ -367,6 +371,9 @@ public:
             const int far = tn.child[1];
             if (far >= 0 && !clip(temp.nodes[far].r).isEmpty()) {
                 break;
+            }
+            if (cutInside(tn)) {
+                break; // only a sliver narrower than the kerf is cut off
             }
             cur = tn.child[0];
             if (cur < 0) {
@@ -402,7 +409,7 @@ public:
             copyClipped(sheet, children[i], temp, c, panel, depth + 1);
         }
         sheet.nodes[dst].child = children;
-        if (children[0] < 0 || children[1] < 0) {
+        if (children[0] < 0 || (children[1] < 0 && !cutInside(tn))) {
             // Only one side is left: no cut needed here.
             const int only = children[0] >= 0 ? children[0] : children[1];
             sheet.nodes[dst].cut = 0;
@@ -954,7 +961,7 @@ RunConfig randomConfig(const Project &project, const Group &g, const std::vector
     for (size_t i = 0; i < cfg.order.size(); ++i) {
         cfg.order[i] = int(i);
     }
-    std::shuffle(cfg.order.begin(), cfg.order.end(), rng);
+    shuffle(cfg.order, rng);
     cfg.fit = kFits[rng() % kFits.size()];
     cfg.split = kSplits[rng() % kSplits.size()];
     cfg.singleStock = stockChoices[rng() % stockChoices.size()];
@@ -1542,11 +1549,19 @@ public:
     std::optional<Piece> apply(const Cut &c, int index, Length kerf)
     {
         const Length middle = (c.vertical ? c.y : c.x) + c.length / 2;
-        const auto it = std::find_if(m_pieces.begin(), m_pieces.end(), [&](const Piece &p) {
-            const Rect &r = p.r;
-            return c.vertical ? c.x > r.x && c.x < r.x + r.w && middle > r.y && middle < r.y + r.h
-                              : c.y > r.y && c.y < r.y + r.h && middle > r.x && middle < r.x + r.w;
-        });
+        // If only a sliver narrower than the kerf is cut off the low edge, the
+        // cut starts beside the piece and only its kerf reaches into it.
+        auto find = [&](Length reach) {
+            return std::find_if(m_pieces.begin(), m_pieces.end(), [&](const Piece &p) {
+                const Rect &r = p.r;
+                return c.vertical ? c.x + reach > r.x && c.x < r.x + r.w && middle > r.y && middle < r.y + r.h
+                                  : c.y + reach > r.y && c.y < r.y + r.h && middle > r.x && middle < r.x + r.w;
+            });
+        };
+        auto it = find(0);
+        if (it == m_pieces.end() && !c.trim) {
+            it = find(kerf);
+        }
         if (it == m_pieces.end()) {
             return std::nullopt;
         }

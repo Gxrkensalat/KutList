@@ -3,6 +3,7 @@
 
 #include "optimizer.h"
 #include "projectio.h"
+#include "shuffle.h"
 
 #include <QTest>
 
@@ -647,11 +648,23 @@ private Q_SLOTS:
         QCOMPARE(Optimizer::optimize(p).stats.guideRailCuts, 0);
     }
 
+    void shuffleIsPortable()
+    {
+        // Fixed result: the plans must be the same on all platforms.
+        std::vector<int> v = {0, 1, 2, 3, 4, 5, 6, 7};
+        std::mt19937 rng(1);
+        shuffle(v, rng);
+        QCOMPARE(v, (std::vector<int>{1, 2, 7, 0, 5, 4, 6, 3}));
+    }
+
     void fenceLimitProperties()
     {
-        for (int variant = 0; variant < 32; ++variant) {
+        // Several seeds, so that the checks do not depend on one particular plan.
+        for (int run = 0; run < 32 * 5; ++run) {
+            const int variant = run % 32;
             const bool preCut = variant & 1;
             Project p = baseProject(28000, 20700);
+            p.options.seed = quint32(1 + run / 32);
             // Grouping the fence settings must keep the cuts possible.
             p.options.objective = variant & 2 ? Objective::MinimizeFenceChanges : Objective::MinimizeWaste;
             p.kerf = 32;
@@ -691,11 +704,14 @@ private Q_SLOTS:
                 for (const Cut &c : sh.cuts) {
                     const Length kerf = c.rough ? p.preCut.kerf : p.kerf;
                     // The kerf of a trim cut lies outside the finished edge.
+                    // If only a sliver is cut off the low edge, the cut starts
+                    // beside the piece and only its kerf reaches into it.
                     int found = -1;
+                    const Length reach = c.trim ? 0 : kerf;
                     for (size_t i = 0; i < pieces.size(); ++i) {
                         const Rect &r = pieces[i].r;
-                        const bool spans = c.vertical ? r.y == c.y && r.h == c.length && c.x > r.x && c.x < r.x + r.w
-                                                      : r.x == c.x && r.w == c.length && c.y > r.y && c.y < r.y + r.h;
+                        const bool spans = c.vertical ? r.y == c.y && r.h == c.length && c.x + reach > r.x && c.x < r.x + r.w
+                                                      : r.x == c.x && r.w == c.length && c.y + reach > r.y && c.y < r.y + r.h;
                         if (spans) {
                             found = int(i);
                             break;
@@ -740,7 +756,12 @@ private Q_SLOTS:
                         return piece.r == pl.rect;
                     });
                     QVERIFY2(it != pieces.end(), "part not cut to size");
-                    QVERIFY2(it->errorX == 0 && it->errorY == 0, "deviation of the sheet ends up in a part");
+                    // Without trim the parts can fill the sheet up to its edge.
+                    // Then there is no waste that could take the deviation.
+                    const bool untrimmed = p.sheets[0].trim == 0;
+                    const bool edgeX = untrimmed && pl.rect.x + pl.rect.w == sh.length;
+                    const bool edgeY = untrimmed && pl.rect.y + pl.rect.h == sh.width;
+                    QVERIFY2((it->errorX == 0 || edgeX) && (it->errorY == 0 || edgeY), "deviation of the sheet ends up in a part");
                 }
             }
         }
