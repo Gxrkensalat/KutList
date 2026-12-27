@@ -7,6 +7,7 @@ add_library(kutlistcore STATIC
     units.cpp units.h
     project.cpp project.h
     projectio.cpp projectio.h
+    shuffle.h
     solution.h
     optimizer.cpp optimizer.h
     linearoptimizer.cpp linearoptimizer.h

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 KutList contributors
 
 #include "linearoptimizer.h"
+#include "shuffle.h"
 
 #include <QHash>
 
@@ -277,7 +278,7 @@ void LinearOptimizer::optimize(const Project &project, Solution &solution, const
         const int runs = std::max(0, project.options.randomRuns);
         for (int r = 0; r < runs && !cancel.load(std::memory_order_relaxed); ++r) {
             Config cfg = bestCfg;
-            std::shuffle(cfg.order.begin(), cfg.order.end(), rng);
+            shuffle(cfg.order, rng);
             cfg.fit = rng() % 2 ? Fit::Best : Fit::First;
             cfg.stock = rng() % 2 ? StockChoice::Longest : StockChoice::Shortest;
             consider(std::move(cfg));
