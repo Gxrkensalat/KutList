@@ -247,6 +247,64 @@ private Q_SLOTS:
         QVERIFY(c.isSolutionOutdated());
     }
 
+    void compareGoals()
+    {
+        ProjectController c;
+        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("A\t700\t500\t\t9\n"));
+        c.setOption(QStringLiteral("timeLimit"), 1);
+        c.setOption(QStringLiteral("generations"), 1);
+        QSignalSpy busy(&c, &ProjectController::busyChanged);
+        c.compareGoals();
+        QVERIFY(c.isComparing());
+        QTRY_VERIFY_WITH_TIMEOUT(!c.isBusy(), 20000);
+        QVERIFY(!c.isComparing());
+        QCOMPARE(busy.size(), 2);
+        const QVariantList results = c.comparison();
+        QCOMPARE(results.size(), 4);
+        QCOMPARE(results[3].toMap().value(QStringLiteral("objective")).toInt(), 3);
+        QCOMPARE(results[0].toMap().value(QStringLiteral("sheets")).toString(), QStringLiteral("1"));
+        // One sheet for every goal: no goal is better than the others.
+        QVERIFY(!results[0].toMap().value(QStringLiteral("bestSheets")).toBool());
+        // Only the choice of a plan changes the project and the shown plan.
+        QVERIFY(!c.hasSolution());
+        QCOMPARE(c.comparisonShown(), -1);
+
+        c.useComparison(3);
+        QVERIFY(c.hasSolution());
+        QVERIFY(!c.isSolutionOutdated());
+        QCOMPARE(c.comparisonShown(), 3);
+        QCOMPARE(c.option(QStringLiteral("objective")).toInt(), 3);
+        QVERIFY(!c.isComparisonOutdated());
+        QCOMPARE(c.orderList().size(), 1);
+        QCOMPARE(c.orderList()[0].toMap().value(QStringLiteral("quantity")).toString(), QStringLiteral("1"));
+
+        // Other input: the plans of the comparison no longer apply.
+        c.parts()->setData(c.parts()->index(0, PartsModel::Quantity), QStringLiteral("5"));
+        QVERIFY(c.isComparisonOutdated());
+        c.useComparison(0);
+        QCOMPARE(c.option(QStringLiteral("objective")).toInt(), 3);
+        c.newProject();
+        QVERIFY(c.comparison().isEmpty());
+    }
+
+    void cancelComparison()
+    {
+        ProjectController c;
+        c.parts()->pasteText(0, PartsModel::Name, QStringLiteral("A\t700\t500\t\t9\n"));
+        c.compareGoals();
+        c.cancel();
+        QTRY_VERIFY_WITH_TIMEOUT(!c.isBusy(), 10000);
+        QVERIFY(!c.isComparing());
+        QVERIFY(c.comparison().isEmpty());
+        QVERIFY(!c.hasSolution());
+        // Optimize replaces a running comparison.
+        c.setOption(QStringLiteral("timeLimit"), 1);
+        c.compareGoals();
+        c.optimize();
+        QTRY_VERIFY_WITH_TIMEOUT(c.hasSolution() && !c.isBusy(), 10000);
+        QVERIFY(!c.isComparing());
+    }
+
     void columnHelp()
     {
         ProjectController c;

@@ -16,6 +16,7 @@ namespace KutList::Export
 
 struct PdfOptions {
     bool partsList = true; ///< summary page with statistics and the parts list
+    bool orderList = true; ///< page with the sheets, bars and edge bands to buy
     bool cutLists = true; ///< numbered cut list after each sheet
     bool preCutPages = true; ///< pre-cut overview per sheet when rough cuts exist
     PlanColors colors;
@@ -45,6 +46,29 @@ bool writeSheetPng(const Project &project, const SheetLayout &layout, const QStr
 
 /// One row per placed part instance with its sheet, position and sizes.
 QString cutListCsv(const Project &project, const Solution &solution);
+
+/// One line of the order list, ready to show.
+struct OrderLine {
+    QString quantity; ///< number of pieces, or the length of an edge band with its unit
+    QString name;
+    QString material;
+    QString size; ///< "2500 × 1210 mm", empty for edge bands
+    QString thickness; ///< with unit, empty if not specified
+    QString price; ///< per piece or per metre, empty if not set
+    QString cost;
+};
+
+/// The sheets, bars and edge bands that the plan needs (see materialList()).
+QList<OrderLine> orderLines(const Project &project, const Solution &solution);
+
+/// Total price of the order list, empty if no price is set.
+QString orderTotal(const Project &project, const Solution &solution);
+
+/// The order list as CSV with a header and a total.
+QString orderListCsv(const Project &project, const Solution &solution);
+
+/// The order list as plain text without prices, e.g. to paste into a mail.
+QString orderListText(const Project &project, const Solution &solution);
 
 /// Writes text (UTF-8) to a file atomically.
 bool writeTextFile(const QString &path, const QString &text, QString *error = nullptr);

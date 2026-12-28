@@ -50,6 +50,24 @@ private Q_SLOTS:
         QVERIFY(f.size() > 10000);
     }
 
+    void orderList()
+    {
+        const QList<Export::OrderLine> lines = Export::orderLines(m_project, m_solution);
+        QVERIFY(!lines.isEmpty());
+        int sheets = 0;
+        for (const Export::OrderLine &l : lines) {
+            if (!l.size.isEmpty()) {
+                sheets += l.quantity.toInt();
+            }
+        }
+        QCOMPARE(sheets, m_solution.stats.sheetCount + m_solution.stats.barCount);
+        const QString csv = Export::orderListCsv(m_project, m_solution);
+        QCOMPARE(csv.count(QLatin1Char('\n')), lines.size() + 1 + (Export::orderTotal(m_project, m_solution).isEmpty() ? 0 : 1));
+        const QString text = Export::orderListText(m_project, m_solution);
+        QCOMPARE(text.count(QLatin1Char('\n')), lines.size());
+        QVERIFY(text.contains(lines[0].name));
+    }
+
     void labels()
     {
         Export::LabelOptions o;

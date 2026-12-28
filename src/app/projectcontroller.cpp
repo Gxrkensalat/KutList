@@ -25,13 +25,19 @@
 #include <KLocalizedString>
 #include <KSharedConfig>
 
+#include <QClipboard>
 #include <QFile>
+#include <QGuiApplication>
 #include <QSet>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
 #include <QStringDecoder>
 #include <QtConcurrent>
+
+#include <cmath>
+#include <limits>
+#include <utility>
 
 using namespace KutList;
 
@@ -68,6 +74,18 @@ private:
 };
 
 constexpr int kMaxRecentFiles = 10;
+constexpr int kGoals = int(Objective::MinimizeCost) + 1;
+
+/// Names of the sheets that the optimizer can use but that have no price.
+QStringList namesWithoutPrice(const Project &project)
+{
+    QStringList list;
+    for (int i : KutList::sheetsWithoutPrice(project)) {
+        const QString &name = project.sheets[i].name;
+        list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
+    }
+    return list;
+}
 
 Project defaultProject()
 {
@@ -175,7 +193,10 @@ ProjectController::ProjectController(QObject *parent)
     m_progressTimer.setInterval(100);
     connect(&m_progressTimer, &QTimer::timeout, this, [this] {
         const int total = m_progressTotal.load();
-        const double p = total > 0 ? double(m_progressDone.load()) / total : 0.0;
+        double p = total > 0 ? double(m_progressDone.load()) / total : 0.0;
+        if (m_comparing) {
+            p = (double(m_comparison.size()) + p) / kGoals;
+        }
         if (!qFuzzyCompare(p + 1.0, m_progress + 1.0)) {
             m_progress = p;
             Q_EMIT progressChanged();
@@ -239,6 +260,9 @@ void ProjectController::setProjectInternal(const Project &project)
     Q_EMIT projectChanged();
     if (m_solution) {
         setSolutionOutdated(true);
+    }
+    if (!m_comparison.empty()) {
+        Q_EMIT comparisonChanged();
     }
     if (m_autoOptimize) {
         m_autoTimer.start();
@@ -492,7 +516,7 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
         } else if (key == QLatin1String("minEdgeOverhang")) {
             setLength(p.minEdgeOverhang);
         } else if (key == QLatin1String("objective")) {
-            p.options.objective = Objective(std::clamp(value.toInt(), 0, 3));
+            p.options.objective = Objective(std::clamp(value.toInt(), 0, kGoals - 1));
         } else if (key == QLatin1String("firstCut")) {
             p.options.firstCut = FirstCut(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("singleSheetSize")) {
@@ -545,6 +569,7 @@ void ProjectController::newProject()
     cancel();
     m_undoStack.clear();
     setProjectInternal(defaultProject());
+    clearComparison();
     m_solution.reset();
     setSolutionOutdated(false);
     Q_EMIT solutionChanged();
@@ -584,6 +609,7 @@ void ProjectController::replaceProject(const Project &project, const QUrl &url)
     cancel();
     m_undoStack.clear();
     setProjectInternal(project);
+    clearComparison();
     m_solution.reset();
     setSolutionOutdated(false);
     Q_EMIT solutionChanged();
@@ -831,15 +857,18 @@ void ProjectController::optimize()
     }
     m_runningProject = m_project;
     m_cancel = false;
-    m_progressDone = 0;
-    m_progressTotal = 0;
     m_progress = 0.0;
     m_busy = true;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
-    m_progressTimer.start();
+    startOptimizer(m_runningProject);
+}
 
-    const Project project = m_runningProject;
+void ProjectController::startOptimizer(const Project &project)
+{
+    m_progressDone = 0;
+    m_progressTotal = 0;
+    m_progressTimer.start();
     m_watcher.setFuture(QtConcurrent::run([this, project]() {
         Optimizer::Control control;
         control.cancel = &m_cancel;
@@ -863,6 +892,10 @@ void ProjectController::cancel()
 void ProjectController::onOptimizationFinished()
 {
     m_progressTimer.stop();
+    if (m_comparing) {
+        onComparisonStepFinished();
+        return;
+    }
     m_busy = false;
     Q_EMIT busyChanged();
 
@@ -873,6 +906,7 @@ void ProjectController::onOptimizationFinished()
         // A cancelled run still holds the best solution found so far.
         m_solution = std::make_unique<Solution>(std::move(result));
         m_solutionProject = m_runningProject;
+        m_showsComparison = false;
         setSolutionOutdated(!(m_solutionProject == m_project));
         m_progress = 1.0;
         Q_EMIT progressChanged();
@@ -880,9 +914,219 @@ void ProjectController::onOptimizationFinished()
         if (m_solution->cancelled) {
             Q_EMIT message(i18n("Optimization cancelled. Showing the best result found so far."));
         }
+        Q_EMIT comparisonChanged();
     } else {
         optimize();
     }
+}
+
+void ProjectController::compareGoals()
+{
+    if (m_busy) {
+        return;
+    }
+    m_autoTimer.stop();
+    clearComparison();
+    m_comparisonProject = m_project;
+    m_comparing = true;
+    m_cancel = false;
+    m_progress = 0.0;
+    m_busy = true;
+    Q_EMIT busyChanged();
+    Q_EMIT progressChanged();
+    Project project = m_comparisonProject;
+    project.options.objective = Objective(0);
+    startOptimizer(project);
+}
+
+void ProjectController::onComparisonStepFinished()
+{
+    // A cancelled step is incomplete and would not be comparable.
+    if (!m_cancel) {
+        m_comparison.push_back(m_watcher.result());
+        Q_EMIT comparisonChanged();
+        if (int(m_comparison.size()) < kGoals) {
+            Project project = m_comparisonProject;
+            project.options.objective = Objective(m_comparison.size());
+            startOptimizer(project);
+            return;
+        }
+    }
+    m_comparing = false;
+    m_busy = false;
+    m_progress = 1.0;
+    Q_EMIT busyChanged();
+    Q_EMIT progressChanged();
+    if (std::exchange(m_restartPending, false)) {
+        optimize();
+    }
+}
+
+void ProjectController::clearComparison()
+{
+    m_comparison.clear();
+    m_showsComparison = false;
+    Q_EMIT comparisonChanged();
+}
+
+bool ProjectController::isComparisonOutdated() const
+{
+    if (m_comparison.empty()) {
+        return false;
+    }
+    Project current = m_project;
+    current.options.objective = m_comparisonProject.options.objective;
+    return !(current == m_comparisonProject);
+}
+
+int ProjectController::comparisonShown() const
+{
+    return m_showsComparison ? int(m_solutionProject.options.objective) : -1;
+}
+
+QStringList ProjectController::comparisonWithoutPrice() const
+{
+    return m_comparison.empty() ? QStringList() : namesWithoutPrice(m_comparisonProject);
+}
+
+void ProjectController::useComparison(int objective)
+{
+    if (m_busy || objective < 0 || objective >= int(m_comparison.size()) || isComparisonOutdated()) {
+        return;
+    }
+    setOption(QStringLiteral("objective"), objective);
+    // The plan for this goal is there already.
+    m_autoTimer.stop();
+    m_solution = std::make_unique<Solution>(m_comparison[size_t(objective)]);
+    m_solutionProject = m_project;
+    m_showsComparison = true;
+    setSolutionOutdated(false);
+    Q_EMIT solutionChanged();
+    Q_EMIT comparisonChanged();
+}
+
+QVariantList ProjectController::comparison() const
+{
+    const Project &p = m_comparisonProject;
+    auto unplaced = [](const Solution &s) {
+        return s.stats.unplacedCount + s.stats.linearUnplacedCount;
+    };
+    // A plan that leaves out more parts is not better for needing less material.
+    int fewestUnplaced = std::numeric_limits<int>::max();
+    for (const Solution &s : m_comparison) {
+        fewestUnplaced = std::min(fewestUnplaced, unplaced(s));
+    }
+    auto cost = [](const Solution &s) {
+        return s.stats.materialCost + s.stats.edgeBandCost + s.stats.linearCost;
+    };
+
+    struct Figure {
+        QString key;
+        QString bestKey;
+        std::function<double(const Solution &)> value;
+        std::function<QString(const Solution &)> text;
+    };
+    const Figure figures[] = {
+        {QStringLiteral("cost"),
+         QStringLiteral("bestCost"),
+         // Rounded: sums of the same prices in another order can differ in the last digit.
+         [&](const Solution &s) {
+             return std::round(cost(s) * 100.0);
+         },
+         [&](const Solution &s) {
+             return s.stats.hasCost ? QStringLiteral("%1 %2").arg(QLocale().toString(cost(s), 'f', 2), p.currency) : QString();
+         }},
+        {QStringLiteral("sheets"),
+         QStringLiteral("bestSheets"),
+         [](const Solution &s) {
+             return double(s.stats.sheetCount);
+         },
+         [](const Solution &s) {
+             return QString::number(s.stats.sheetCount);
+         }},
+        {QStringLiteral("waste"),
+         QStringLiteral("bestWaste"),
+         [](const Solution &s) {
+             return double(s.stats.sheetArea - s.stats.partsArea);
+         },
+         [&](const Solution &s) {
+             return QStringLiteral("%1 % (%2 %3)")
+                 .arg(QLocale().toString(s.stats.sheetArea > 0 ? 100.0 * (1.0 - s.stats.usage()) : 0.0, 'f', 1),
+                      KutList::formatArea(s.stats.sheetArea - s.stats.partsArea, p.unit),
+                      p.unit == Unit::Inch ? QStringLiteral("ft²") : QStringLiteral("m²"));
+         }},
+        {QStringLiteral("cuts"),
+         QStringLiteral("bestCuts"),
+         [](const Solution &s) {
+             return double(s.stats.cutCount);
+         },
+         [](const Solution &s) {
+             return QString::number(s.stats.cutCount);
+         }},
+        {QStringLiteral("cutLength"),
+         QStringLiteral("bestCutLength"),
+         [](const Solution &s) {
+             return double(s.stats.cutLength);
+         },
+         [&](const Solution &s) {
+             return p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(KutList::formatNumber(s.stats.cutLength / 3048.0, 1))
+                                         : QStringLiteral("%1 m").arg(KutList::formatNumber(s.stats.cutLength / 10000.0, 2));
+         }},
+        {QStringLiteral("fenceSettings"),
+         QStringLiteral("bestFenceSettings"),
+         [](const Solution &s) {
+             return double(s.stats.fenceSettings);
+         },
+         [](const Solution &s) {
+             return QString::number(s.stats.fenceSettings);
+         }},
+    };
+
+    QVariantList list;
+    for (size_t i = 0; i < m_comparison.size(); ++i) {
+        const Solution &s = m_comparison[i];
+        QVariantMap e;
+        e[QStringLiteral("objective")] = int(i);
+        e[QStringLiteral("unplaced")] = unplaced(s);
+        for (const Figure &f : figures) {
+            // Marked only if it says something: some other goal is worse.
+            bool best = unplaced(s) == fewestUnplaced;
+            bool differs = false;
+            for (const Solution &o : m_comparison) {
+                if (unplaced(o) == fewestUnplaced) {
+                    best = best && f.value(s) <= f.value(o);
+                    differs = differs || f.value(s) != f.value(o);
+                }
+            }
+            e[f.key] = f.text(s);
+            e[f.bestKey] = best && differs;
+        }
+        list << e;
+    }
+    return list;
+}
+
+QVariantList ProjectController::orderList() const
+{
+    QVariantList list;
+    if (!m_solution) {
+        return list;
+    }
+    for (const auto &l : KutList::Export::orderLines(m_solutionProject, *m_solution)) {
+        list << QVariantMap{{QStringLiteral("quantity"), l.quantity},
+                            {QStringLiteral("name"), l.name},
+                            {QStringLiteral("material"), l.material},
+                            {QStringLiteral("size"), l.size},
+                            {QStringLiteral("thickness"), l.thickness},
+                            {QStringLiteral("price"), l.price},
+                            {QStringLiteral("cost"), l.cost}};
+    }
+    return list;
+}
+
+QString ProjectController::orderTotal() const
+{
+    return m_solution ? KutList::Export::orderTotal(m_solutionProject, *m_solution) : QString();
 }
 
 QVariantList ProjectController::resultSheets() const
@@ -932,15 +1176,10 @@ QVariantList ProjectController::unplacedParts() const
 
 QStringList ProjectController::sheetsWithoutPrice() const
 {
-    QStringList list;
     if (!m_solution || m_solutionProject.options.objective != Objective::MinimizeCost) {
-        return list;
+        return {};
     }
-    for (int i : KutList::sheetsWithoutPrice(m_solutionProject)) {
-        const QString &name = m_solutionProject.sheets[i].name;
-        list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
-    }
-    return list;
+    return namesWithoutPrice(m_solutionProject);
 }
 
 QVariantMap ProjectController::statistics() const
@@ -1174,6 +1413,29 @@ bool ProjectController::exportCsv(const QUrl &url)
     }
     Q_EMIT message(i18n("Exported %1", url.fileName()));
     return true;
+}
+
+bool ProjectController::exportOrderList(const QUrl &url)
+{
+    if (!m_solution) {
+        return false;
+    }
+    QString error;
+    if (!KutList::Export::writeTextFile(localPath(url), KutList::Export::orderListCsv(m_solutionProject, *m_solution), &error)) {
+        Q_EMIT errorOccurred(error);
+        return false;
+    }
+    Q_EMIT message(i18n("Exported %1", url.fileName()));
+    return true;
+}
+
+void ProjectController::copyOrderList()
+{
+    if (!m_solution) {
+        return;
+    }
+    QGuiApplication::clipboard()->setText(KutList::Export::orderListText(m_solutionProject, *m_solution));
+    Q_EMIT message(i18n("Order list copied"));
 }
 
 bool ProjectController::exportImages(const QUrl &url)

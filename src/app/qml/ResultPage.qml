@@ -13,6 +13,7 @@ Kirigami.ScrollablePage {
     required property Kirigami.Action optimizeAction
     required property Kirigami.Action workshopAction
     required property Kirigami.Action exportPdfAction
+    required property Kirigami.Action orderListAction
     required property Kirigami.Action settingsAction
     required property Kirigami.Action mainMenuAction
     property real zoom: 1.0
@@ -113,6 +114,13 @@ Kirigami.ScrollablePage {
         visible: ProjectController.busy
         onTriggered: ProjectController.cancel()
     }
+    readonly property Kirigami.Action compareAction: Kirigami.Action {
+        text: i18nc("@action:button", "Compare Goals…")
+        tooltip: i18nc("@info:tooltip", "Cost, waste and cuts of the plans for all goals side by side")
+        icon.name: "view-list-details"
+        enabled: !ProjectController.busy || ProjectController.comparing
+        onTriggered: compareDialog.start()
+    }
     readonly property Kirigami.Action zoomInAction: Kirigami.Action {
         text: i18nc("@action:button", "Zoom In")
         icon.name: "zoom-in"
@@ -181,7 +189,12 @@ Kirigami.ScrollablePage {
         ]
     }
 
-    actions: [optimizeSplitAction, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
+    actions: [optimizeSplitAction, compareAction, orderListAction, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
+
+    CompareDialog {
+        id: compareDialog
+        goalNames: page.goalNames
+    }
 
     Kirigami.PromptDialog {
         id: stockDialog

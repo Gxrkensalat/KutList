@@ -56,6 +56,21 @@ class ProjectController : public QObject
     /// True on the very first start, when there are no settings yet.
     Q_PROPERTY(bool firstStart READ isFirstStart NOTIFY firstStartChanged)
 
+    /// True while compareGoals() is running (busy is true as well).
+    Q_PROPERTY(bool comparing READ isComparing NOTIFY busyChanged)
+    /// Results of compareGoals(): list of {objective, cost, sheets, waste, ...}
+    /// with a flag per figure for the best goal, e.g. bestCost.
+    Q_PROPERTY(QVariantList comparison READ comparison NOTIFY comparisonChanged)
+    /// True if the input has changed since the comparison (apart from the goal).
+    Q_PROPERTY(bool comparisonOutdated READ isComparisonOutdated NOTIFY comparisonChanged)
+    /// Goal of the comparison whose plan is shown, or -1.
+    Q_PROPERTY(int comparisonShown READ comparisonShown NOTIFY comparisonChanged)
+    /// Names of the used sheets that have no price, so that the costs are too low.
+    Q_PROPERTY(QStringList comparisonWithoutPrice READ comparisonWithoutPrice NOTIFY comparisonChanged)
+    /// Sheets, bars and edge bands to buy: list of {quantity, name, material, size, thickness, price, cost}.
+    Q_PROPERTY(QVariantList orderList READ orderList NOTIFY solutionChanged)
+    Q_PROPERTY(QString orderTotal READ orderTotal NOTIFY solutionChanged)
+
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(bool hasSolution READ hasSolution NOTIFY solutionChanged)
@@ -149,6 +164,16 @@ public:
     {
         return m_busy;
     }
+    bool isComparing() const
+    {
+        return m_comparing;
+    }
+    QVariantList comparison() const;
+    bool isComparisonOutdated() const;
+    int comparisonShown() const;
+    QStringList comparisonWithoutPrice() const;
+    QVariantList orderList() const;
+    QString orderTotal() const;
     double progress() const
     {
         return m_progress;
@@ -236,6 +261,11 @@ public:
 
     Q_INVOKABLE void optimize();
     Q_INVOKABLE void cancel();
+    /// Optimizes the project once for each goal and collects the figures in
+    /// comparison. The shown plan does not change.
+    Q_INVOKABLE void compareGoals();
+    /// Shows the plan that the comparison found for a goal and sets the goal.
+    Q_INVOKABLE void useComparison(int objective);
 
     /// Reads a CSV file and returns {ok, error, delimiter, headers, preview, mapping, fieldNames}.
     Q_INVOKABLE QVariantMap csvPreview(const QUrl &url, const QString &delimiter = QString());
@@ -251,6 +281,9 @@ public:
     Q_INVOKABLE bool exportPdf(const QUrl &url, bool partsList, bool cutLists, bool preCutPages);
     Q_INVOKABLE bool exportLabels(const QUrl &url, bool qrCode);
     Q_INVOKABLE bool exportCsv(const QUrl &url);
+    Q_INVOKABLE bool exportOrderList(const QUrl &url);
+    /// Copies the order list to the clipboard as plain text.
+    Q_INVOKABLE void copyOrderList();
     /// Writes all sheets as SVG or PNG (by file extension); several sheets get "-1", "-2", ... appended.
     Q_INVOKABLE bool exportImages(const QUrl &url);
 
@@ -271,6 +304,7 @@ Q_SIGNALS:
     void progressChanged();
     void solutionChanged();
     void solutionOutdatedChanged();
+    void comparisonChanged();
     void autoOptimizeChanged();
     void planColorsChanged();
     void inputPanelWidthChanged();
@@ -287,7 +321,10 @@ private:
     void loadSettings();
     void saveSettings() const;
     void setSolutionOutdated(bool outdated);
+    void startOptimizer(const KutList::Project &project);
     void onOptimizationFinished();
+    void onComparisonStepFinished();
+    void clearComparison();
     void resetModels();
 
     KutList::Project m_project;
@@ -317,6 +354,10 @@ private:
     std::unique_ptr<KutList::Solution> m_solution;
     KutList::Project m_solutionProject;
     bool m_solutionOutdated = false;
+    bool m_comparing = false;
+    KutList::Project m_comparisonProject;
+    std::vector<KutList::Solution> m_comparison; ///< one per goal, in the order of Objective
+    bool m_showsComparison = false; ///< the shown plan comes from the comparison
     bool m_autoOptimize = false;
     PlanColors m_planColors;
     double m_inputPanelWidth = 0;

@@ -3,6 +3,7 @@
 
 #include "exporters.h"
 #include "layoutrenderer.h"
+#include "materiallist.h"
 
 #include <KLocalizedString>
 
@@ -81,6 +82,15 @@ QString edgesText(const Project &p, const Part &part)
 QString money(const Project &p, double v)
 {
     return QStringLiteral("%1 %2").arg(QLocale().toString(v, 'f', 2), p.currency);
+}
+
+QString csvQuote(QString s)
+{
+    if (s.contains(QLatin1Char(';')) || s.contains(QLatin1Char('"')) || s.contains(QLatin1Char('\n'))) {
+        s.replace(QLatin1Char('"'), QStringLiteral("\"\""));
+        return QLatin1Char('"') + s + QLatin1Char('"');
+    }
+    return s;
 }
 
 /// Simple table writer with page breaks and a repeated header row.
@@ -394,6 +404,32 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                        sizeText(project, cs.length, cs.width),
                        grain,
                        edgesText(project, p)});
+        }
+    }
+
+    if (const QList<OrderLine> lines = options.orderList ? orderLines(project, solution) : QList<OrderLine>(); !lines.isEmpty()) {
+        newPage();
+        const qreal y = pageTitle(painter,
+                                  area,
+                                  i18nc("@title sheets, bars and edge bands to buy", "Order List"),
+                                  i18n("Everything this plan needs. Material you already have is not subtracted."));
+        TableWriter table(painter,
+                          writer,
+                          area,
+                          {{i18n("Qty"), 0.09, Qt::AlignRight},
+                           {i18n("Name"), 0.29},
+                           {i18n("Material"), 0.2},
+                           {i18n("Size"), 0.14, Qt::AlignRight},
+                           {i18n("Thickness"), 0.08, Qt::AlignRight},
+                           {i18nc("column: price per piece or metre", "Unit price"), 0.1, Qt::AlignRight},
+                           {i18nc("column: price of all pieces", "Total"), 0.1, Qt::AlignRight}});
+        table.setY(y);
+        table.header();
+        for (const OrderLine &l : lines) {
+            table.row({l.quantity, l.name, l.material, l.size, l.thickness, l.price, l.cost});
+        }
+        if (const QString total = orderTotal(project, solution); !total.isEmpty()) {
+            table.row({QString(), QString(), QString(), QString(), QString(), i18nc("column: price of all pieces", "Total"), total});
         }
     }
 
@@ -731,13 +767,6 @@ bool writeSheetPng(const Project &project, const SheetLayout &layout, const QStr
 
 QString cutListCsv(const Project &project, const Solution &solution)
 {
-    auto quote = [](QString s) -> QString {
-        if (s.contains(QLatin1Char(';')) || s.contains(QLatin1Char('"')) || s.contains(QLatin1Char('\n'))) {
-            s.replace(QLatin1Char('"'), QStringLiteral("\"\""));
-            return QLatin1Char('"') + s + QLatin1Char('"');
-        }
-        return s;
-    };
     QStringList lines;
     lines << QStringList{i18n("Sheet"),
                          i18n("Panel"),
@@ -777,7 +806,7 @@ QString cutListCsv(const Project &project, const Solution &solution)
                               pl.rotated ? i18n("yes") : i18n("no"),
                               edgesText(project, part)};
             for (QString &c : cells) {
-                c = quote(c);
+                c = csvQuote(c);
             }
             lines << cells.join(QLatin1Char(';'));
         }
@@ -804,10 +833,101 @@ QString cutListCsv(const Project &project, const Solution &solution)
                               i18n("no"),
                               QString()};
             for (QString &c : cells) {
-                c = quote(c);
+                c = csvQuote(c);
             }
             lines << cells.join(QLatin1Char(';'));
         }
+    }
+    return lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
+}
+
+QList<OrderLine> orderLines(const Project &project, const Solution &solution)
+{
+    const QString unit = unitToString(project.unit);
+    QList<OrderLine> lines;
+    for (const MaterialItem &item : materialList(project, solution)) {
+        OrderLine l;
+        if (item.price > 0) {
+            l.price = money(project, item.price);
+            l.cost = money(project, item.cost);
+        }
+        switch (item.kind) {
+        case MaterialItem::Kind::Sheet: {
+            const StockSheet &s = project.sheets[size_t(item.index)];
+            l.quantity = QString::number(item.count);
+            l.name = s.name.trimmed().isEmpty() ? i18n("Row %1", item.index + 1) : s.name.trimmed();
+            l.material = materialName(project, s.material);
+            l.size = QStringLiteral("%1 %2").arg(sizeText(project, s.length, s.width), unit);
+            if (s.thickness > 0) {
+                l.thickness = QStringLiteral("%1 %2").arg(formatLength(s.thickness, project.unit), unit);
+            }
+            break;
+        }
+        case MaterialItem::Kind::Bar: {
+            const LinearStock &b = project.linearStock[size_t(item.index)];
+            l.quantity = QString::number(item.count);
+            l.name = b.name.trimmed().isEmpty() ? i18n("Row %1", item.index + 1) : b.name.trimmed();
+            l.material = materialName(project, b.material);
+            l.size = QStringLiteral("%1 %2").arg(formatLength(b.length, project.unit), unit);
+            break;
+        }
+        case MaterialItem::Kind::EdgeBand: {
+            const EdgeBand &e = project.edgeBands[size_t(item.index)];
+            // Prices of edge bands are per metre in every unit.
+            l.quantity = QStringLiteral("%1 m").arg(QLocale().toString(double(item.length) / 1e4, 'f', 2));
+            l.name = e.name.trimmed().isEmpty() ? i18n("Row %1", item.index + 1) : e.name.trimmed();
+            l.material = i18n("Edge banding");
+            break;
+        }
+        }
+        lines << l;
+    }
+    return lines;
+}
+
+QString orderTotal(const Project &project, const Solution &solution)
+{
+    const Statistics &st = solution.stats;
+    return st.hasCost ? money(project, st.materialCost + st.edgeBandCost + st.linearCost) : QString();
+}
+
+QString orderListCsv(const Project &project, const Solution &solution)
+{
+    QStringList lines;
+    auto add = [&lines](QStringList cells) {
+        for (QString &c : cells) {
+            c = csvQuote(c);
+        }
+        lines << cells.join(QLatin1Char(';'));
+    };
+    add({i18n("Qty"),
+         i18n("Name"),
+         i18n("Material"),
+         i18n("Size"),
+         i18n("Thickness"),
+         i18nc("column: price per piece or metre", "Unit price"),
+         i18nc("column: price of all pieces", "Total")});
+    for (const OrderLine &l : orderLines(project, solution)) {
+        add({l.quantity, l.name, l.material, l.size, l.thickness, l.price, l.cost});
+    }
+    if (const QString total = orderTotal(project, solution); !total.isEmpty()) {
+        add({QString(), QString(), QString(), QString(), QString(), i18nc("column: price of all pieces", "Total"), total});
+    }
+    // The byte order mark makes Excel read the file as UTF-8.
+    return QChar(QChar::ByteOrderMark) + lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
+}
+
+QString orderListText(const Project &project, const Solution &solution)
+{
+    QStringList lines;
+    for (const OrderLine &l : orderLines(project, solution)) {
+        QStringList details;
+        for (const QString &d : {l.material, l.size, l.thickness}) {
+            if (!d.isEmpty()) {
+                details << d;
+            }
+        }
+        lines << QStringLiteral("%1 × %2 (%3)").arg(l.quantity, l.name, details.join(QStringLiteral(", ")));
     }
     return lines.join(QLatin1Char('\n')) + QLatin1Char('\n');
 }

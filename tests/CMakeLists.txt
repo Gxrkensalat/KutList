@@ -11,6 +11,7 @@ ecm_add_tests(
     csvimporttest.cpp
     lineartest.cpp
     unplacedtest.cpp
+    materiallisttest.cpp
     LINK_LIBRARIES kutlistcore Qt6::Test
 )
 
