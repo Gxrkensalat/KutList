@@ -64,6 +64,8 @@ class ProjectController : public QObject
     Q_PROPERTY(QVariantMap statistics READ statistics NOTIFY solutionChanged)
     Q_PROPERTY(bool autoOptimize READ autoOptimize WRITE setAutoOptimize NOTIFY autoOptimizeChanged)
     /// Width of the input panel set by the user, 0 = default. Stored in the app config.
+    /// Part colours in the plan and the exports, a ColorScheme value.
+    Q_PROPERTY(int colorScheme READ colorScheme WRITE setColorScheme NOTIFY colorSchemeChanged)
     Q_PROPERTY(double inputPanelWidth READ inputPanelWidth WRITE setInputPanelWidth NOTIFY inputPanelWidthChanged)
 
     /// True if part labels can carry QR codes (built with KF6 Prison).
@@ -162,6 +164,11 @@ public:
         return m_autoOptimize;
     }
     void setAutoOptimize(bool on);
+    int colorScheme() const
+    {
+        return m_colorScheme;
+    }
+    void setColorScheme(int scheme);
     double inputPanelWidth() const
     {
         return m_inputPanelWidth;
@@ -250,6 +257,7 @@ Q_SIGNALS:
     void solutionChanged();
     void solutionOutdatedChanged();
     void autoOptimizeChanged();
+    void colorSchemeChanged();
     void inputPanelWidthChanged();
     void firstStartChanged();
     void highlightedPartChanged();
@@ -295,6 +303,7 @@ private:
     KutList::Project m_solutionProject;
     bool m_solutionOutdated = false;
     bool m_autoOptimize = false;
+    int m_colorScheme = 0;
     double m_inputPanelWidth = 0;
     bool m_firstStart = false;
     int m_highlightedPart = -1;

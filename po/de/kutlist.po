@@ -1138,6 +1138,54 @@ msgctxt "@action:button"
 msgid "Take Offcuts into Stock…"
 msgstr "Reststücke ins Lager übernehmen…"
 
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@action:button part colours in the plan"
+msgid "Colors"
+msgstr "Farben"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Colors of the parts in the plan and in exports"
+msgstr "Farben der Teile im Plan und in Exporten"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Standard"
+msgstr "Standard"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Basic Colors"
+msgstr "Grundfarben"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Muted"
+msgstr "Dezent"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Pastel"
+msgstr "Pastell"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "Vivid"
+msgstr "Knallig"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu part colours"
+msgid "By Material"
+msgstr "Nach Material"
+
 #: src/app/qml/ResultPage.qml:139
 #, kde-format
 msgctxt "@action:button"

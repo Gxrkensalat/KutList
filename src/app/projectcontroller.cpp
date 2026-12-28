@@ -733,6 +733,7 @@ void ProjectController::loadSettings()
     // not asked. FirstStartDone=false shows the dialog again (for debugging).
     m_firstStart = !general.readEntry("FirstStartDone", general.hasKey("AutoOptimize"));
     m_autoOptimize = general.readEntry("AutoOptimize", false);
+    m_colorScheme = int(colorSchemeFromInt(general.readEntry("PartColorScheme", 0)));
     m_inputPanelWidth = general.readEntry("InputPanelWidth", 0.0);
     m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());
 }
@@ -741,6 +742,7 @@ void ProjectController::saveSettings() const
 {
     auto config = KSharedConfig::openConfig();
     config->group(QStringLiteral("General")).writeEntry("AutoOptimize", m_autoOptimize);
+    config->group(QStringLiteral("General")).writeEntry("PartColorScheme", m_colorScheme);
     config->group(QStringLiteral("General")).writeEntry("InputPanelWidth", m_inputPanelWidth);
     if (!m_firstStart) {
         config->group(QStringLiteral("General")).writeEntry("FirstStartDone", true);
@@ -764,6 +766,17 @@ void ProjectController::setAutoOptimize(bool on)
     if (on && (!m_solution || m_solutionOutdated)) {
         m_autoTimer.start();
     }
+}
+
+void ProjectController::setColorScheme(int scheme)
+{
+    scheme = int(colorSchemeFromInt(scheme));
+    if (m_colorScheme == scheme) {
+        return;
+    }
+    m_colorScheme = scheme;
+    saveSettings();
+    Q_EMIT colorSchemeChanged();
 }
 
 void ProjectController::setInputPanelWidth(double width)
@@ -1094,6 +1107,7 @@ bool ProjectController::exportPdf(const QUrl &url, bool partsList, bool cutLists
         return false;
     }
     KutList::Export::PdfOptions o;
+    o.colorScheme = colorSchemeFromInt(m_colorScheme);
     o.partsList = partsList;
     o.cutLists = cutLists;
     o.preCutPages = preCutPages;
@@ -1151,8 +1165,8 @@ bool ProjectController::exportImages(const QUrl &url)
             target = info.dir().filePath(QStringLiteral("%1-%2.%3").arg(info.completeBaseName()).arg(i + 1).arg(info.suffix()));
         }
         QString error;
-        const bool ok = svg ? KutList::Export::writeSheetSvg(m_solutionProject, m_solution->sheets[i], target, &error)
-                            : KutList::Export::writeSheetPng(m_solutionProject, m_solution->sheets[i], target, 2400, &error);
+        const bool ok = svg ? KutList::Export::writeSheetSvg(m_solutionProject, m_solution->sheets[i], target, &error, colorSchemeFromInt(m_colorScheme))
+                            : KutList::Export::writeSheetPng(m_solutionProject, m_solution->sheets[i], target, 2400, &error, colorSchemeFromInt(m_colorScheme));
         if (!ok) {
             Q_EMIT errorOccurred(error);
             return false;

@@ -9,7 +9,7 @@ All notable changes to KutList are listed here. The format follows
 ### Changed
 
 - The same project now gives the same plan on Linux, Windows and macOS. Plans can therefore differ from those of earlier versions
-- Vivid part colours: every row of the parts table gets its own colour, in the plan, the bars and the exports. Labels switch to white on dark colours
+- Every row of the parts table gets its own colour in the plan, the bars and the exports. The Colors menu above the plan switches between standard, basic, muted, pastel and vivid colours or one colour per material. Labels switch to white on dark colours
 
 ### Fixed
 

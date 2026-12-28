@@ -142,6 +142,29 @@ Kirigami.ScrollablePage {
         checkable: true
     }
 
+    // Part colours, one of the ColorScheme values; exclusive in the group.
+    QQC2.ActionGroup { id: colorGroup }
+    component ColorAction: Kirigami.Action {
+        required property int scheme
+        checkable: true
+        checked: ProjectController.colorScheme === scheme
+        onTriggered: ProjectController.colorScheme = scheme
+        QQC2.ActionGroup.group: colorGroup
+    }
+    readonly property Kirigami.Action colorsAction: Kirigami.Action {
+        text: i18nc("@action:button part colours in the plan", "Colors")
+        tooltip: i18nc("@info:tooltip", "Colors of the parts in the plan and in exports")
+        icon.name: "color-management"
+        children: [
+            ColorAction { scheme: 0; text: i18nc("@item:inmenu part colours", "Standard") },
+            ColorAction { scheme: 1; text: i18nc("@item:inmenu part colours", "Basic Colors") },
+            ColorAction { scheme: 2; text: i18nc("@item:inmenu part colours", "Muted") },
+            ColorAction { scheme: 3; text: i18nc("@item:inmenu part colours", "Pastel") },
+            ColorAction { scheme: 4; text: i18nc("@item:inmenu part colours", "Vivid") },
+            ColorAction { scheme: 5; text: i18nc("@item:inmenu part colours", "By Material") }
+        ]
+    }
+
     actions: [optimizeSplitAction, settingsAction, cancelAction, workshopAction, exportPdfAction, mainMenuAction]
 
     Kirigami.PromptDialog {
@@ -230,7 +253,7 @@ Kirigami.ScrollablePage {
                 Layout.alignment: Qt.AlignTop
                 Layout.preferredWidth: maximumContentWidth
                 Layout.maximumWidth: maximumContentWidth
-                actions: [page.cutOrderAction, page.stockAction, page.zoomOutAction, page.zoomInAction]
+                actions: [page.colorsAction, page.cutOrderAction, page.stockAction, page.zoomOutAction, page.zoomInAction]
             }
         }
 

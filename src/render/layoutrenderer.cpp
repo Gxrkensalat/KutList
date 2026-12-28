@@ -9,6 +9,7 @@
 #include <QPainterPath>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 using namespace KutList;
@@ -36,14 +37,44 @@ QTransform LayoutRenderer::transform(const QRectF &target) const
     return t;
 }
 
-QColor LayoutRenderer::partColor(int partIndex)
+QColor LayoutRenderer::partColor(ColorScheme scheme, int partIndex, const QString &material)
 {
-    // Vivid colours: the golden angle keeps the hues of neighbouring rows far
-    // apart, the lightness steps separate rows that get a similar hue.
+    using Palette = std::array<QRgb, 10>;
+    static constexpr Palette standard = {0x4472c4, 0xed7d31, 0x70ad47, 0xc0504d, 0xffc000, 0x8064a2, 0x4bacc6, 0x9c6b30, 0xd977a8, 0xa5a552};
+    static constexpr Palette basic = {0x1976d2, 0xd32f2f, 0x388e3c, 0xfbc02d, 0x7b1fa2, 0xf57c00, 0x0097a7, 0x795548, 0xd81b60, 0xafb42b};
+    static constexpr Palette muted = {0x7a9cc6, 0xd9a679, 0x8fb996, 0xc98686, 0xd9c97c, 0xa08bb8, 0x7fb5b5, 0xa88f7a, 0xcfa0bc, 0xa9b07a};
+    static constexpr Palette pastel = {0xa9c9f0, 0xf9cfa3, 0xb5e0b0, 0xf5b5b0, 0xf7eda3, 0xd3bfea, 0xa8e0e0, 0xd9c3ae, 0xf5c2de, 0xd5de9f};
+
     const int i = std::max(0, partIndex);
-    const int hue = int(std::fmod(i * 137.508, 360.0));
-    const int lightness = 105 + (i % 4) * 20;
-    return QColor::fromHsl(hue, 235, lightness);
+    const auto pick = [i](const Palette &palette) {
+        // With more rows than colours the palette repeats in other shades.
+        static constexpr std::array<int, 4> shades = {0, -28, 20, -50};
+        const QColor c = QColor(palette[i % palette.size()]).toHsl();
+        const int shade = shades[(i / palette.size()) % shades.size()];
+        return QColor::fromHsl(std::max(0, c.hslHue()), c.hslSaturation(), std::clamp(c.lightness() + shade, 40, 235));
+    };
+
+    switch (scheme) {
+    case ColorScheme::Basic:
+        return pick(basic);
+    case ColorScheme::Muted:
+        return pick(muted);
+    case ColorScheme::Pastel:
+        return pick(pastel);
+    case ColorScheme::Vivid:
+        // The golden angle keeps the hues of neighbouring rows far apart, the
+        // lightness steps separate rows that get a similar hue.
+        return QColor::fromHsl(int(std::fmod(i * 137.508, 360.0)), 235, 105 + (i % 4) * 20);
+    case ColorScheme::Material: {
+        // Parts of one material share a hue, rows vary lightness slightly.
+        const QString key = materialKey(material);
+        const uint h = key.isEmpty() ? 30u : qHash(key) % 360u;
+        return QColor::fromHsl(int(h), 120, 200 + (i % 4) * 8);
+    }
+    case ColorScheme::Standard:
+        break;
+    }
+    return pick(standard);
 }
 
 QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)
@@ -221,7 +252,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         const QRectF r = mapRect(pl.rect);
         const Part *part = pl.partIndex >= 0 && pl.partIndex < int(m_project.parts.size()) ? &m_project.parts[pl.partIndex] : nullptr;
         const bool highlighted = pl.partIndex == style.highlightedPart;
-        QColor fill = partColor(pl.partIndex);
+        QColor fill = partColor(style.colorScheme, pl.partIndex, part ? part->material : QString());
         if (highlighted) {
             fill = style.highlight.lighter(150);
         }
@@ -512,7 +543,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         const BarPiece &pc = bar.pieces[i];
         const QRectF r(xAt(pc.x), barRect.top(), qreal(pc.length) * scale, barRect.height());
         const LinearPart *lp = pc.partIndex >= 0 && pc.partIndex < int(project.linearParts.size()) ? &project.linearParts[pc.partIndex] : nullptr;
-        QColor fill = partColor(pc.partIndex);
+        QColor fill = partColor(style.colorScheme, pc.partIndex, lp ? lp->material : QString());
         const bool current = int(i) == currentPiece;
         if (current) {
             fill = style.highlight.lighter(150);

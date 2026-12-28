@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "colorscheme.h"
 #include "project.h"
 #include "solution.h"
 
@@ -31,6 +32,7 @@ public:
         QColor dimension = QColor(0xc0, 0x39, 0x2b);
         QColor rough = QColor(0xe6, 0x7e, 0x22);
         QColor usableOffcut = QColor(0x27, 0xae, 0x60);
+        ColorScheme colorScheme = ColorScheme::Standard;
         bool showLabels = true;
         bool showOffcutSizes = true;
         bool showCutNumbers = false;
@@ -65,8 +67,8 @@ public:
     static void paintBar(QPainter *painter, const QRectF &target, const KutList::Project &project, const KutList::BarLayout &bar, const Style &style,
                          int currentPiece = -1);
 
-    /// Vivid fill colour for a row of the parts table, stable across runs.
-    static QColor partColor(int partIndex);
+    /// Fill colour for a row of the parts table, stable across runs.
+    static QColor partColor(ColorScheme scheme, int partIndex, const QString &material);
 
     /// Text colour that is readable on a part fill: darkInk or white.
     static QColor inkFor(const QColor &fill, const QColor &darkInk);

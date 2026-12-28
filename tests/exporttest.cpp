@@ -75,15 +75,23 @@ private Q_SLOTS:
             return 0.2126 * std::pow(c.redF(), 2.2) + 0.7152 * std::pow(c.greenF(), 2.2) + 0.0722 * std::pow(c.blueF(), 2.2);
         };
         const QColor darkInk = LayoutRenderer::Style().ink;
-        QSet<QRgb> seen;
-        for (int i = 0; i < 40; ++i) {
-            const QColor fill = LayoutRenderer::partColor(i);
-            QVERIFY2(!seen.contains(fill.rgb()), qPrintable(QString::number(i)));
-            seen.insert(fill.rgb());
-            const qreal a = luminance(fill) + 0.05;
-            const qreal b = luminance(LayoutRenderer::inkFor(fill, darkInk)) + 0.05;
-            QVERIFY2(std::max(a, b) / std::min(a, b) >= 3.9, qPrintable(fill.name()));
+        for (int s = 0; s < ColorSchemeCount; ++s) {
+            const ColorScheme scheme = colorSchemeFromInt(s);
+            QCOMPARE(int(scheme), s);
+            QSet<QRgb> seen;
+            for (int i = 0; i < 40; ++i) {
+                const QColor fill = LayoutRenderer::partColor(scheme, i, QStringLiteral("Oak"));
+                if (scheme != ColorScheme::Material) {
+                    QVERIFY2(!seen.contains(fill.rgb()), qPrintable(QStringLiteral("%1/%2").arg(s).arg(i)));
+                }
+                seen.insert(fill.rgb());
+                const qreal a = luminance(fill) + 0.05;
+                const qreal b = luminance(LayoutRenderer::inkFor(fill, darkInk)) + 0.05;
+                QVERIFY2(std::max(a, b) / std::min(a, b) >= 3.9, qPrintable(fill.name()));
+            }
         }
+        QCOMPARE(colorSchemeFromInt(99), ColorScheme::Standard);
+        QCOMPARE(colorSchemeFromInt(-1), ColorScheme::Standard);
     }
 
     void csv()

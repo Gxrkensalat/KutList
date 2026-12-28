@@ -34,6 +34,9 @@ void SheetView::setController(ProjectController *controller)
         connect(m_controller, &ProjectController::solutionChanged, this, [this] {
             update();
         });
+        connect(m_controller, &ProjectController::colorSchemeChanged, this, [this] {
+            update();
+        });
         connect(m_controller, &ProjectController::highlightedPartChanged, this, [this] {
             // Repaint only the sheets that show the old or the new highlight.
             if (m_paintedHighlight >= 0 || (m_interactive && containsPart(m_controller->highlightedPart()))) {
@@ -74,6 +77,7 @@ void SheetView::paint(QPainter *painter)
     style.highlight = m_highlightColor;
     style.background = m_backgroundColor;
     style.fontPixelSize = m_fontPixelSize;
+    style.colorScheme = colorSchemeFromInt(m_controller->colorScheme());
     style.showLabels = m_showLabels;
     style.showCutNumbers = m_showCutOrder;
     style.highlightedPart = m_interactive ? m_controller->highlightedPart() : -1;
@@ -193,6 +197,9 @@ void BarView::setController(ProjectController *controller)
         connect(m_controller, &ProjectController::solutionChanged, this, [this] {
             update();
         });
+        connect(m_controller, &ProjectController::colorSchemeChanged, this, [this] {
+            update();
+        });
     }
     Q_EMIT controllerChanged();
     update();
@@ -215,5 +222,6 @@ void BarView::paint(QPainter *painter)
     }
     style.highlight = m_highlightColor;
     style.fontPixelSize = m_fontPixelSize;
+    style.colorScheme = colorSchemeFromInt(m_controller->colorScheme());
     LayoutRenderer::paintBar(painter, boundingRect().adjusted(1, 1, -1, -1), m_controller->solutionProject(), s->bars[m_barIndex], style, m_currentPiece);
 }
