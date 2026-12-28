@@ -733,7 +733,8 @@ void ProjectController::loadSettings()
     // not asked. FirstStartDone=false shows the dialog again (for debugging).
     m_firstStart = !general.readEntry("FirstStartDone", general.hasKey("AutoOptimize"));
     m_autoOptimize = general.readEntry("AutoOptimize", false);
-    m_colorScheme = int(colorSchemeFromInt(general.readEntry("PartColorScheme", 0)));
+    m_planColors.parts = colorSchemeFromInt(general.readEntry("PartColorScheme", 0));
+    m_planColors.sheet = sheetColorFromInt(general.readEntry("SheetColor", 0));
     m_inputPanelWidth = general.readEntry("InputPanelWidth", 0.0);
     m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());
 }
@@ -742,7 +743,8 @@ void ProjectController::saveSettings() const
 {
     auto config = KSharedConfig::openConfig();
     config->group(QStringLiteral("General")).writeEntry("AutoOptimize", m_autoOptimize);
-    config->group(QStringLiteral("General")).writeEntry("PartColorScheme", m_colorScheme);
+    config->group(QStringLiteral("General")).writeEntry("PartColorScheme", int(m_planColors.parts));
+    config->group(QStringLiteral("General")).writeEntry("SheetColor", int(m_planColors.sheet));
     config->group(QStringLiteral("General")).writeEntry("InputPanelWidth", m_inputPanelWidth);
     if (!m_firstStart) {
         config->group(QStringLiteral("General")).writeEntry("FirstStartDone", true);
@@ -770,13 +772,24 @@ void ProjectController::setAutoOptimize(bool on)
 
 void ProjectController::setColorScheme(int scheme)
 {
-    scheme = int(colorSchemeFromInt(scheme));
-    if (m_colorScheme == scheme) {
+    const ColorScheme parts = colorSchemeFromInt(scheme);
+    if (m_planColors.parts == parts) {
         return;
     }
-    m_colorScheme = scheme;
+    m_planColors.parts = parts;
     saveSettings();
-    Q_EMIT colorSchemeChanged();
+    Q_EMIT planColorsChanged();
+}
+
+void ProjectController::setSheetColor(int color)
+{
+    const SheetColor sheet = sheetColorFromInt(color);
+    if (m_planColors.sheet == sheet) {
+        return;
+    }
+    m_planColors.sheet = sheet;
+    saveSettings();
+    Q_EMIT planColorsChanged();
 }
 
 void ProjectController::setInputPanelWidth(double width)
@@ -1107,7 +1120,7 @@ bool ProjectController::exportPdf(const QUrl &url, bool partsList, bool cutLists
         return false;
     }
     KutList::Export::PdfOptions o;
-    o.colorScheme = colorSchemeFromInt(m_colorScheme);
+    o.colors = m_planColors;
     o.partsList = partsList;
     o.cutLists = cutLists;
     o.preCutPages = preCutPages;
@@ -1165,8 +1178,8 @@ bool ProjectController::exportImages(const QUrl &url)
             target = info.dir().filePath(QStringLiteral("%1-%2.%3").arg(info.completeBaseName()).arg(i + 1).arg(info.suffix()));
         }
         QString error;
-        const bool ok = svg ? KutList::Export::writeSheetSvg(m_solutionProject, m_solution->sheets[i], target, &error, colorSchemeFromInt(m_colorScheme))
-                            : KutList::Export::writeSheetPng(m_solutionProject, m_solution->sheets[i], target, 2400, &error, colorSchemeFromInt(m_colorScheme));
+        const bool ok = svg ? KutList::Export::writeSheetSvg(m_solutionProject, m_solution->sheets[i], target, &error, m_planColors)
+                            : KutList::Export::writeSheetPng(m_solutionProject, m_solution->sheets[i], target, 2400, &error, m_planColors);
         if (!ok) {
             Q_EMIT errorOccurred(error);
             return false;

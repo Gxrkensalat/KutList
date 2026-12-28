@@ -77,6 +77,30 @@ QColor LayoutRenderer::partColor(ColorScheme scheme, int partIndex, const QStrin
     return pick(standard);
 }
 
+QColor LayoutRenderer::sheetFill(SheetColor color)
+{
+    switch (color) {
+    case SheetColor::LightGray:
+        return QColor(0xe3, 0xe5, 0xe7);
+    case SheetColor::White:
+        return QColor(0xfa, 0xfa, 0xfa);
+    case SheetColor::LightBlue:
+        return QColor(0xd9, 0xe5, 0xef);
+    case SheetColor::LightGreen:
+        return QColor(0xdd, 0xe8, 0xd7);
+    case SheetColor::Wood:
+        break;
+    }
+    return QColor(0xe8, 0xdc, 0xc4);
+}
+
+void LayoutRenderer::Style::setColors(const PlanColors &colors)
+{
+    colorScheme = colors.parts;
+    sheet = sheetFill(colors.sheet);
+    trim = sheet.darker(133);
+}
+
 QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)
 {
     const auto linear = [](qreal v) {
@@ -90,8 +114,19 @@ QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)
     return l / (luminance(darkInk) + 0.05) >= 1.05 / l ? darkInk : QColor(Qt::white);
 }
 
-QRectF LayoutRenderer::sheetArea(const QRectF &target, const Style &style) const
+namespace
 {
+/// Width of the frame around a sheet.
+qreal frameWidth(const LayoutRenderer::Style &style)
+{
+    return std::max(3.0, style.fontPixelSize * 0.4);
+}
+} // namespace
+
+QRectF LayoutRenderer::sheetArea(const QRectF &fullTarget, const Style &style) const
+{
+    const qreal frame = frameWidth(style);
+    const QRectF target = fullTarget.adjusted(frame, frame, -frame, -frame);
     if (!style.showSheetDimensions) {
         return target;
     }
@@ -207,6 +242,9 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
 
     // Sheet with trim area.
     const QRectF sheetRect = mapRect(Rect{0, 0, m_layout.length, m_layout.width});
+    // A frame outside the sheet keeps it visible when parts cover all of it.
+    const qreal frame = frameWidth(style);
+    painter->fillRect(sheetRect.adjusted(-frame, -frame, frame, frame), style.sheet.darker(190));
     painter->fillRect(sheetRect, style.trim);
     const QRectF usableRect = mapRect(m_layout.usable);
     // Kerf and slivers show in the sheet colour, slightly darker than offcuts.
@@ -433,7 +471,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
 
     if (style.showSheetDimensions) {
         painter->setBackground(style.background);
-        const qreal gap = style.fontPixelSize * 0.5;
+        const qreal gap = frame + style.fontPixelSize * 0.5;
         qreal outer = 0; // extra distance of the overall dimensions
         if (!m_layout.roughPanels.empty()) {
             // Pre-cut panels as dimension chains outside the sheet: along each
@@ -450,7 +488,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
                     switch (edge) {
                     case 0:
                         if (pr.top() - u.top() <= tol) {
-                            const qreal y = sheetRect.top() - r + 1;
+                            const qreal y = sheetRect.top() - frame - r + 1;
                             drawDimensionLine(painter, QPointF(pr.left(), y), QPointF(pr.right(), y), formatLength(panel.w, m_project.unit), false);
                         }
                         break;
@@ -462,7 +500,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
                         break;
                     case 2:
                         if (pr.left() - u.left() <= tol) {
-                            const qreal x = sheetRect.left() - r + 1;
+                            const qreal x = sheetRect.left() - frame - r + 1;
                             drawDimensionLine(painter, QPointF(x, pr.bottom()), QPointF(x, pr.top()), formatLength(panel.h, m_project.unit), true);
                         }
                         break;

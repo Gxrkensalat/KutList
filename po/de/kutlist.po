@@ -1147,8 +1147,8 @@ msgstr "Farben"
 #: src/app/qml/ResultPage.qml
 #, kde-format
 msgctxt "@info:tooltip"
-msgid "Colors of the parts in the plan and in exports"
-msgstr "Farben der Teile im Plan und in Exporten"
+msgid "Colors of the parts and sheets in the plan and in exports"
+msgstr "Farben der Teile und Platten im Plan und in Exporten"
 
 #: src/app/qml/ResultPage.qml
 #, kde-format
@@ -1185,6 +1185,36 @@ msgstr "Knallig"
 msgctxt "@item:inmenu part colours"
 msgid "By Material"
 msgstr "Nach Material"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu background colour of the sheets"
+msgid "Sheet: Wood"
+msgstr "Platte: Holz"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu background colour of the sheets"
+msgid "Sheet: Light Gray"
+msgstr "Platte: Hellgrau"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu background colour of the sheets"
+msgid "Sheet: White"
+msgstr "Platte: Weiß"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu background colour of the sheets"
+msgid "Sheet: Light Blue"
+msgstr "Platte: Hellblau"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu background colour of the sheets"
+msgid "Sheet: Light Green"
+msgstr "Platte: Hellgrün"
 
 #: src/app/qml/ResultPage.qml:139
 #, kde-format

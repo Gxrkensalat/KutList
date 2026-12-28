@@ -143,17 +143,26 @@ Kirigami.ScrollablePage {
     }
 
     // Part colours, one of the ColorScheme values; exclusive in the group.
-    QQC2.ActionGroup { id: colorGroup }
+    readonly property QQC2.ActionGroup colorGroup: QQC2.ActionGroup {}
+    readonly property QQC2.ActionGroup sheetColorGroup: QQC2.ActionGroup {}
     component ColorAction: Kirigami.Action {
         required property int scheme
         checkable: true
         checked: ProjectController.colorScheme === scheme
         onTriggered: ProjectController.colorScheme = scheme
-        QQC2.ActionGroup.group: colorGroup
+        QQC2.ActionGroup.group: page.colorGroup
+    }
+    // Background of the sheets, one of the SheetColor values.
+    component SheetColorAction: Kirigami.Action {
+        required property int color
+        checkable: true
+        checked: ProjectController.sheetColor === color
+        onTriggered: ProjectController.sheetColor = color
+        QQC2.ActionGroup.group: page.sheetColorGroup
     }
     readonly property Kirigami.Action colorsAction: Kirigami.Action {
         text: i18nc("@action:button part colours in the plan", "Colors")
-        tooltip: i18nc("@info:tooltip", "Colors of the parts in the plan and in exports")
+        tooltip: i18nc("@info:tooltip", "Colors of the parts and sheets in the plan and in exports")
         icon.name: "color-management"
         children: [
             ColorAction { scheme: 0; text: i18nc("@item:inmenu part colours", "Standard") },
@@ -161,7 +170,13 @@ Kirigami.ScrollablePage {
             ColorAction { scheme: 2; text: i18nc("@item:inmenu part colours", "Muted") },
             ColorAction { scheme: 3; text: i18nc("@item:inmenu part colours", "Pastel") },
             ColorAction { scheme: 4; text: i18nc("@item:inmenu part colours", "Vivid") },
-            ColorAction { scheme: 5; text: i18nc("@item:inmenu part colours", "By Material") }
+            ColorAction { scheme: 5; text: i18nc("@item:inmenu part colours", "By Material") },
+            Kirigami.Action { separator: true },
+            SheetColorAction { color: 0; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Wood") },
+            SheetColorAction { color: 1; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Light Gray") },
+            SheetColorAction { color: 2; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: White") },
+            SheetColorAction { color: 3; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Light Blue") },
+            SheetColorAction { color: 4; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Light Green") }
         ]
     }
 

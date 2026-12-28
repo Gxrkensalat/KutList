@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "colorscheme.h"
 #include "project.h"
 #include "solution.h"
 
@@ -65,7 +66,9 @@ class ProjectController : public QObject
     Q_PROPERTY(bool autoOptimize READ autoOptimize WRITE setAutoOptimize NOTIFY autoOptimizeChanged)
     /// Width of the input panel set by the user, 0 = default. Stored in the app config.
     /// Part colours in the plan and the exports, a ColorScheme value.
-    Q_PROPERTY(int colorScheme READ colorScheme WRITE setColorScheme NOTIFY colorSchemeChanged)
+    Q_PROPERTY(int colorScheme READ colorScheme WRITE setColorScheme NOTIFY planColorsChanged)
+    /// Background of the sheets, a SheetColor value.
+    Q_PROPERTY(int sheetColor READ sheetColor WRITE setSheetColor NOTIFY planColorsChanged)
     Q_PROPERTY(double inputPanelWidth READ inputPanelWidth WRITE setInputPanelWidth NOTIFY inputPanelWidthChanged)
 
     /// True if part labels can carry QR codes (built with KF6 Prison).
@@ -166,9 +169,18 @@ public:
     void setAutoOptimize(bool on);
     int colorScheme() const
     {
-        return m_colorScheme;
+        return int(m_planColors.parts);
     }
     void setColorScheme(int scheme);
+    int sheetColor() const
+    {
+        return int(m_planColors.sheet);
+    }
+    void setSheetColor(int color);
+    const PlanColors &planColors() const
+    {
+        return m_planColors;
+    }
     double inputPanelWidth() const
     {
         return m_inputPanelWidth;
@@ -257,7 +269,7 @@ Q_SIGNALS:
     void solutionChanged();
     void solutionOutdatedChanged();
     void autoOptimizeChanged();
-    void colorSchemeChanged();
+    void planColorsChanged();
     void inputPanelWidthChanged();
     void firstStartChanged();
     void highlightedPartChanged();
@@ -303,7 +315,7 @@ private:
     KutList::Project m_solutionProject;
     bool m_solutionOutdated = false;
     bool m_autoOptimize = false;
-    int m_colorScheme = 0;
+    PlanColors m_planColors;
     double m_inputPanelWidth = 0;
     bool m_firstStart = false;
     int m_highlightedPart = -1;

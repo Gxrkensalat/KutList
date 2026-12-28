@@ -21,3 +21,27 @@ constexpr ColorScheme colorSchemeFromInt(int value)
 {
     return value >= 0 && value < ColorSchemeCount ? ColorScheme(value) : ColorScheme::Standard;
 }
+
+/// Background of the sheets and bars: quiet colours behind the parts. Also
+/// stored in the settings, so only append new ones.
+enum class SheetColor {
+    Wood,
+    LightGray,
+    White,
+    LightBlue,
+    LightGreen,
+};
+
+constexpr int SheetColorCount = 5;
+
+/// The sheet colour for a stored number, Wood if it is unknown.
+constexpr SheetColor sheetColorFromInt(int value)
+{
+    return value >= 0 && value < SheetColorCount ? SheetColor(value) : SheetColor::Wood;
+}
+
+/// The colours the user chose for the plan.
+struct PlanColors {
+    ColorScheme parts = ColorScheme::Standard;
+    SheetColor sheet = SheetColor::Wood;
+};

@@ -19,6 +19,10 @@ class LayoutRenderer
 {
 public:
     struct Style {
+        /// Applies the chosen part and sheet colours.
+        void setColors(const PlanColors &colors);
+
+        ColorScheme colorScheme = ColorScheme::Standard;
         QColor background = Qt::white;
         QColor text = Qt::black;
         /// Text drawn on top of sheets and offcuts. Their fills are always
@@ -32,7 +36,6 @@ public:
         QColor dimension = QColor(0xc0, 0x39, 0x2b);
         QColor rough = QColor(0xe6, 0x7e, 0x22);
         QColor usableOffcut = QColor(0x27, 0xae, 0x60);
-        ColorScheme colorScheme = ColorScheme::Standard;
         bool showLabels = true;
         bool showOffcutSizes = true;
         bool showCutNumbers = false;
@@ -50,7 +53,7 @@ public:
     LayoutRenderer(const KutList::Project &project, const KutList::SheetLayout &layout);
 
     /// Area of the target that the sheet itself is drawn into, leaving room
-    /// for the overall dimensions and the pre-cut (rough cut) dimensions.
+    /// for its frame, the overall dimensions and the pre-cut (rough cut) dimensions.
     QRectF sheetArea(const QRectF &target, const Style &style) const;
 
     /// Transform from sheet coordinates (tenths of mm, y up) to the target rectangle.
@@ -69,6 +72,9 @@ public:
 
     /// Fill colour for a row of the parts table, stable across runs.
     static QColor partColor(ColorScheme scheme, int partIndex, const QString &material);
+
+    /// Background colour of a sheet.
+    static QColor sheetFill(SheetColor color);
 
     /// Text colour that is readable on a part fill: darkInk or white.
     static QColor inkFor(const QColor &fill, const QColor &darkInk);

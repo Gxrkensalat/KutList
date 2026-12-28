@@ -34,7 +34,7 @@ void SheetView::setController(ProjectController *controller)
         connect(m_controller, &ProjectController::solutionChanged, this, [this] {
             update();
         });
-        connect(m_controller, &ProjectController::colorSchemeChanged, this, [this] {
+        connect(m_controller, &ProjectController::planColorsChanged, this, [this] {
             update();
         });
         connect(m_controller, &ProjectController::highlightedPartChanged, this, [this] {
@@ -77,7 +77,7 @@ void SheetView::paint(QPainter *painter)
     style.highlight = m_highlightColor;
     style.background = m_backgroundColor;
     style.fontPixelSize = m_fontPixelSize;
-    style.colorScheme = colorSchemeFromInt(m_controller->colorScheme());
+    style.setColors(m_controller->planColors());
     style.showLabels = m_showLabels;
     style.showCutNumbers = m_showCutOrder;
     style.highlightedPart = m_interactive ? m_controller->highlightedPart() : -1;
@@ -137,7 +137,10 @@ void SheetView::hoverMoveEvent(QHoverEvent *event)
     const SheetLayout &layout = s->sheets[m_sheetIndex];
     const Project &p = m_controller->solutionProject();
     LayoutRenderer renderer(p, layout);
-    const int idx = renderer.placementAt(boundingRect().adjusted(1, 1, -1, -1), event->position(), LayoutRenderer::Style());
+    // The room around the sheet depends on the font size, as in paint().
+    LayoutRenderer::Style style;
+    style.fontPixelSize = m_fontPixelSize;
+    const int idx = renderer.placementAt(boundingRect().adjusted(1, 1, -1, -1), event->position(), style);
     const int partIndex = idx >= 0 ? layout.placements[idx].partIndex : -1;
     if (partIndex == m_hoveredPart) {
         return;
@@ -197,7 +200,7 @@ void BarView::setController(ProjectController *controller)
         connect(m_controller, &ProjectController::solutionChanged, this, [this] {
             update();
         });
-        connect(m_controller, &ProjectController::colorSchemeChanged, this, [this] {
+        connect(m_controller, &ProjectController::planColorsChanged, this, [this] {
             update();
         });
     }
@@ -222,6 +225,6 @@ void BarView::paint(QPainter *painter)
     }
     style.highlight = m_highlightColor;
     style.fontPixelSize = m_fontPixelSize;
-    style.colorScheme = colorSchemeFromInt(m_controller->colorScheme());
+    style.setColors(m_controller->planColors());
     LayoutRenderer::paintBar(painter, boundingRect().adjusted(1, 1, -1, -1), m_controller->solutionProject(), s->bars[m_barIndex], style, m_currentPiece);
 }
