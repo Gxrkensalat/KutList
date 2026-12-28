@@ -12,6 +12,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Fixed
 
+- Windows: KutList did not find the QML modules in its own folder and only started with a changed import path
 - Pre-cutting: if the waste beside a part was narrower than the kerf, the cut could be missing from the plan, or the workshop mode showed it without the piece to be cut
 
 ## [0.1.2] - 2026-12-25
