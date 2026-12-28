@@ -8,6 +8,7 @@
 #include <QTest>
 
 #include <map>
+#include <random>
 
 using namespace KutList;
 
@@ -1002,6 +1003,42 @@ private Q_SLOTS:
         p.parts[0].quantity = 2;
         p.sheets[0].priority = p.sheets[1].priority - 1;
         QCOMPARE(Optimizer::optimize(p).stats.materialCost, 60.0);
+    }
+
+    void costDoesNotDependOnTheSeed()
+    {
+        // Only some seeds found the cheapest set of sheets for these parts
+        // before sets were tried one by one.
+        Project p = baseProject(25000, 12100);
+        p.kerf = 40;
+        p.options.randomRuns = 100;
+        p.options.generations = 20;
+        p.options.objective = Objective::MinimizeCost;
+        p.sheets[0].price = 28.0;
+        p.sheets[0].grain = Grain::Length;
+        auto addSheet = [&](Length l, Length w, double price) {
+            StockSheet s = p.sheets[0];
+            s.length = l;
+            s.width = w;
+            s.price = price;
+            p.sheets.push_back(s);
+        };
+        addSheet(25000, 6000, 15.2);
+        addSheet(20900, 8000, 15.5);
+        addSheet(42000, 8000, 31.1);
+        std::mt19937 rng(3);
+        for (int i = 0; i < 9; ++i) {
+            const Length l = 3000 + Length(rng() % 130) * 100;
+            const Length w = 1500 + Length(rng() % 40) * 100;
+            p.parts.push_back(makePart(l, w, 1 + int(rng() % 3), Grain::Length));
+        }
+        for (quint32 seed = 1; seed <= 4; ++seed) {
+            p.options.seed = seed;
+            const Solution s = Optimizer::optimize(p);
+            QVERIFY(s.unplaced.empty());
+            verifyGeometry(p, s);
+            QCOMPARE(s.stats.materialCost, 43.2);
+        }
     }
 
     void sheetsWithoutPriceAreReported()

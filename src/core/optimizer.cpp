@@ -105,6 +105,9 @@ struct RunConfig {
     /// Whether a mix of sizes is cheap only shows once all parts are placed, so
     /// the search varies these numbers.
     std::vector<int> wanted = {};
+    /// Lowest cost only: never take more sheets than this, by position in
+    /// Group::stock, even if parts are left over. Empty = the stock quantities.
+    std::vector<int> limit = {};
 };
 
 using Score = std::array<qint64, 8>;
@@ -132,17 +135,37 @@ public:
     {
     }
 
+    /// Number of sheets that a run may take, by position in Group::stock.
+    std::vector<int> available(const RunConfig &cfg) const
+    {
+        std::vector<int> n(m_group.stock.size());
+        for (size_t i = 0; i < n.size(); ++i) {
+            const int q = m_project.sheets[m_group.stock[i]].quantity;
+            n[i] = q <= 0 ? INT_MAX : q;
+            if (!cfg.limit.empty()) {
+                n[i] = std::min(n[i], cfg.limit[i]);
+            }
+        }
+        return n;
+    }
+
+    /// Total price of the sheets in hundredths of the currency.
+    qint64 cost(const RunResult &res) const
+    {
+        qint64 sum = 0;
+        for (const PackedSheet &s : res.sheets) {
+            sum += qRound64(m_project.sheets[m_group.stock[s.stockPos]].price * 100.0);
+        }
+        return sum;
+    }
+
     RunResult run(const RunConfig &cfg) const
     {
         if (cfg.adaptive && m_project.preCut.enabled) {
             return runAdaptive(cfg);
         }
         RunResult res;
-        std::vector<int> remaining(m_group.stock.size());
-        for (size_t i = 0; i < m_group.stock.size(); ++i) {
-            const int q = m_project.sheets[m_group.stock[i]].quantity;
-            remaining[i] = q <= 0 ? INT_MAX : q;
-        }
+        std::vector<int> remaining = available(cfg);
 
         for (int idx : cfg.order) {
             const Item &item = m_group.items[idx];
@@ -204,11 +227,7 @@ public:
     RunResult runAdaptive(const RunConfig &cfg) const
     {
         RunResult res;
-        std::vector<int> remaining(m_group.stock.size());
-        for (size_t i = 0; i < m_group.stock.size(); ++i) {
-            const int q = m_project.sheets[m_group.stock[i]].quantity;
-            remaining[i] = q <= 0 ? INT_MAX : q;
-        }
+        std::vector<int> remaining = available(cfg);
         std::vector<char> done(m_group.items.size(), 0);
 
         for (size_t k = 0; k < cfg.order.size(); ++k) {
@@ -575,16 +594,6 @@ private:
             return m_project.sheets[m_group.stock[p]].priority;
         };
         return wantedPos >= 0 && priority(wantedPos) == priority(pos) ? wantedPos : pos;
-    }
-
-    /// Total price of the sheets in hundredths of the currency.
-    qint64 cost(const RunResult &res) const
-    {
-        qint64 sum = 0;
-        for (const PackedSheet &s : res.sheets) {
-            sum += qRound64(m_project.sheets[m_group.stock[s.stockPos]].price * 100.0);
-        }
-        return sum;
     }
 
     int smallestStock(const Item &item, const std::vector<int> &remaining, int singleStock) const
@@ -965,6 +974,27 @@ std::vector<int> sortedOrder(const Group &g, SortKey key)
     return order;
 }
 
+/// Small random change of a run for the local search.
+void mutate(RunConfig &cfg, std::mt19937 &rng)
+{
+    const size_t n = cfg.order.size();
+    const size_t a = rng() % n;
+    const size_t b = rng() % n;
+    if (rng() % 2) {
+        std::swap(cfg.order[a], cfg.order[b]);
+    } else if (a < b) {
+        std::rotate(cfg.order.begin() + a, cfg.order.begin() + a + 1, cfg.order.begin() + b + 1);
+    } else {
+        std::rotate(cfg.order.begin() + b, cfg.order.begin() + a, cfg.order.begin() + a + 1);
+    }
+    if (rng() % 16 == 0) {
+        cfg.split = kSplits[rng() % kSplits.size()];
+    }
+    if (rng() % 16 == 0) {
+        cfg.fit = kFits[rng() % kFits.size()];
+    }
+}
+
 std::vector<RunConfig> deterministicConfigs(const Project &project, const Group &g)
 {
     std::vector<int> stockChoices = {-1};
@@ -1028,6 +1058,73 @@ RunConfig randomConfig(const Project &project, const Group &g, const std::vector
         }
     }
     return cfg;
+}
+
+/// All sets of sheets (numbers by position in Group::stock) that are cheaper
+/// than maxCost, large enough for the parts and cannot be extended by another
+/// sheet without reaching maxCost. The smaller sets need not be tried: what
+/// fits there also fits in one of these. Sheets that are to be used before
+/// others stay as in the known solution.
+std::vector<std::vector<int>> cheaperSheetSets(const Project &project, const Group &g, const Packer &packer, const RunResult &known, qint64 maxCost)
+{
+    constexpr size_t kMaxSets = 5000;
+    const size_t n = g.stock.size();
+    auto sheet = [&](size_t i) -> const StockSheet & {
+        return project.sheets[g.stock[i]];
+    };
+    int lastPriority = INT_MIN;
+    for (size_t i = 0; i < n; ++i) {
+        lastPriority = std::max(lastPriority, sheet(i).priority);
+    }
+    const std::vector<int> available = packer.available(RunConfig{});
+    std::vector<int> set(n, 0);
+    for (const PackedSheet &s : known.sheets) {
+        ++set[s.stockPos];
+    }
+    std::vector<qint64> price(n);
+    std::vector<size_t> open; // positions whose number is varied
+    qint64 cost = 0;
+    Area area = 0;
+    for (size_t i = 0; i < n; ++i) {
+        price[i] = qRound64(sheet(i).price * 100.0);
+        if (sheet(i).priority == lastPriority && price[i] > 0) {
+            set[i] = 0;
+            open.push_back(i);
+            continue;
+        }
+        if (sheet(i).priority == lastPriority) {
+            set[i] = std::min(available[i], int(g.items.size())); // free
+        }
+        cost += set[i] * price[i];
+        area += set[i] * packer.usable(g.stock[i]).area();
+    }
+    Area needed = 0;
+    for (const Item &it : g.items) {
+        needed += it.l * it.w;
+    }
+    std::vector<std::vector<int>> sets;
+    auto extend = [&](auto &&self, size_t k, qint64 c, Area a) -> void {
+        if (sets.size() >= kMaxSets) {
+            return;
+        }
+        if (k == open.size()) {
+            const bool extendable = std::any_of(open.begin(), open.end(), [&](size_t i) {
+                return set[i] < available[i] && c + price[i] < maxCost;
+            });
+            if (!extendable && c < maxCost && a >= needed) {
+                sets.push_back(set);
+            }
+            return;
+        }
+        const size_t i = open[k];
+        const Area sheetArea = packer.usable(g.stock[i]).area();
+        for (set[i] = 0; set[i] <= available[i] && c + set[i] * price[i] < maxCost; ++set[i]) {
+            self(self, k + 1, c + set[i] * price[i], a + set[i] * sheetArea);
+        }
+        set[i] = 0;
+    };
+    extend(extend, 0, cost, area);
+    return sets;
 }
 
 /// Runs fn(i) for i in [0, n) on a pool of threads.
@@ -2395,6 +2492,109 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
             if (bestGa < best.score) {
                 bestCfg = bestGaCfg;
                 best = packer.run(bestCfg);
+            }
+        }
+
+        // Phase 4, lowest cost only: try to fit all parts on cheaper sets of
+        // sheets. With a fixed set the parts left over show how close a run
+        // is, which the price of the used sheets alone does not.
+        if (project.options.objective == Objective::MinimizeCost && best.unplaced.empty() && generations > 0) {
+            // The other groups need some of the time as well.
+            const auto phaseStart = Clock::now();
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(phaseStart - start).count();
+            const qint64 budget = std::max<qint64>(0, timeLimit - elapsed) / qint64(groups.size() - gi);
+            auto phaseOver = [&] {
+                return cancel.load(std::memory_order_relaxed)
+                    || (timeLimit > 0 && std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - phaseStart).count() >= budget);
+            };
+            constexpr int kSets = 24; // sets that are searched thoroughly
+            const int iterations = std::max(8000, generations * 80);
+            const std::vector<RunConfig> &starts = detConfigs[gi];
+            for (int round = 0; !phaseOver(); ++round) {
+                const std::vector<std::vector<int>> sets = cheaperSheetSets(project, g, packer, best, packer.cost(best));
+                struct Attempt {
+                    RunConfig cfg;
+                    RunResult result;
+                    bool done = false;
+                };
+                std::vector<Attempt> attempts(sets.size());
+                parallelFor(int(sets.size()), threads, stop, [&](int i) {
+                    Attempt &a = attempts[i];
+                    for (size_t c = 0; c < starts.size() && !phaseOver(); ++c) {
+                        RunConfig cfg = starts[c];
+                        cfg.limit = sets[i];
+                        RunResult r = packer.run(cfg);
+                        if (!a.done || r.score < a.result.score) {
+                            a.cfg = std::move(cfg);
+                            a.result = std::move(r);
+                            a.done = true;
+                        }
+                    }
+                });
+                std::erase_if(attempts, [](const Attempt &a) {
+                    return !a.done;
+                });
+                std::stable_sort(attempts.begin(), attempts.end(), [](const Attempt &a, const Attempt &b) {
+                    return a.result.score[1] < b.result.score[1]; // area left over
+                });
+                if (attempts.empty()) {
+                    break;
+                }
+                // Several searches with other random numbers if there are few sets.
+                const int nSets = std::min(int(attempts.size()), kSets);
+                const int nChains = std::max(nSets, 8);
+                std::vector<Attempt> chains(nChains);
+                parallelFor(nChains, threads, stop, [&](int c) {
+                    Attempt &a = chains[c];
+                    a = attempts[c % nSets];
+                    std::mt19937 rng(project.options.seed * 193u + quint32(gi) * 29u + quint32(round) * 1009u + quint32(c) * 13u + 11u);
+                    for (int it = 0; it < iterations && !a.result.unplaced.empty() && !phaseOver(); ++it) {
+                        RunConfig cfg = a.cfg;
+                        mutate(cfg, rng);
+                        RunResult r = packer.run(cfg);
+                        if (r.score[1] <= a.result.score[1]) {
+                            a.cfg = std::move(cfg);
+                            a.result = std::move(r);
+                        }
+                    }
+                });
+                int found = -1;
+                for (int c = 0; c < nChains; ++c) {
+                    if (chains[c].result.score < best.score && (found < 0 || chains[c].result.score < chains[found].result.score)) {
+                        found = c;
+                    }
+                }
+                if (found < 0) {
+                    break;
+                }
+                best = std::move(chains[found].result);
+                bestCfg = std::move(chains[found].cfg);
+            }
+
+            // The set is settled now: look for a plan with fewer cuts on it.
+            struct Chain {
+                RunConfig cfg;
+                RunResult result;
+            };
+            std::vector<Chain> chains(8, Chain{bestCfg, best});
+            parallelFor(int(chains.size()), threads, stop, [&](int c) {
+                Chain &ch = chains[c];
+                std::mt19937 rng(project.options.seed * 389u + quint32(gi) * 41u + quint32(c) * 17u + 23u);
+                for (int it = 0; it < iterations / 4 && !phaseOver(); ++it) {
+                    RunConfig cfg = ch.cfg;
+                    mutate(cfg, rng);
+                    RunResult r = packer.run(cfg);
+                    if (r.score <= ch.result.score) {
+                        ch.cfg = std::move(cfg);
+                        ch.result = std::move(r);
+                    }
+                }
+            });
+            for (Chain &ch : chains) {
+                if (ch.result.score < best.score) {
+                    best = std::move(ch.result);
+                    bestCfg = std::move(ch.cfg);
+                }
             }
         }
 
