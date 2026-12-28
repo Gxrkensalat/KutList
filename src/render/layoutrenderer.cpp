@@ -616,12 +616,15 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
     const QFontMetricsF fm(font);
     // Room below the bar for the overall length.
     const qreal dimH = style.showSheetDimensions ? fm.height() * 1.7 : 0;
-    const QRectF barRect(target.left(), target.top(), target.width(), target.height() - dimH);
+    // The same frame as around sheets shows the kind of bar when parts cover all of it.
+    const qreal frame = frameWidth(style);
+    const QRectF barRect = QRectF(target.left(), target.top(), target.width(), target.height() - dimH).adjusted(frame, frame, -frame, -frame);
     const qreal scale = barRect.width() / qreal(bar.length);
     auto xAt = [&](Length x) {
         return barRect.left() + qreal(x) * scale;
     };
 
+    painter->fillRect(barRect.adjusted(-frame, -frame, frame, frame), style.frame);
     painter->fillRect(barRect, style.sheet.darker(115));
     if (bar.start > 0) {
         painter->fillRect(QRectF(barRect.left(), barRect.top(), xAt(bar.start) - barRect.left(), barRect.height()), style.trim);
@@ -679,7 +682,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
     painter->drawRect(barRect.adjusted(0.5, 0.5, -0.5, -0.5));
     if (style.showSheetDimensions) {
         painter->setPen(QPen(style.dimension, 1));
-        const qreal y = barRect.bottom() + fm.height() * 0.4;
+        const qreal y = barRect.bottom() + frame + fm.height() * 0.4;
         drawDimensionLine(painter, QPointF(barRect.left(), y), QPointF(barRect.right(), y), formatLength(bar.length, project.unit), false);
     }
     painter->restore();

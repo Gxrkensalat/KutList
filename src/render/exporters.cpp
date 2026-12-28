@@ -518,7 +518,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                                  formatLength(project.kerf, project.unit),
                                  unit));
         LayoutRenderer::Style style = printStyle(8, options.colors);
-        const qreal barH = mm(16);
+        const qreal barH = mm(18);
         for (size_t bi = 0; bi < solution.bars.size(); ++bi) {
             const BarLayout &bar = solution.bars[bi];
             const qreal blockH = barH + pt(10) * 1.6;

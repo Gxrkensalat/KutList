@@ -2209,8 +2209,8 @@ msgstr "Farben"
 #: src/app/qml/ResultPage.qml:174
 #, kde-format
 msgctxt "@info:tooltip"
-msgid "Colors of the parts and sheets in the plan and in exports"
-msgstr "Farben der Teile und Platten im Plan und in Exporten"
+msgid "Colors of the parts, sheets and bars in the plan and in exports"
+msgstr "Farben der Teile, Platten und Stäbe im Plan und in Exporten"
 
 #: src/app/qml/ResultPage.qml:177
 #, kde-format
@@ -2250,21 +2250,21 @@ msgstr "Nach Material"
 
 #: src/app/qml/ResultPage.qml:184
 #, kde-format
-msgctxt "@item:inmenu colours of the sheets"
-msgid "Sheets: Quiet"
-msgstr "Platten: Dezent"
+msgctxt "@item:inmenu colours of the sheets and bars"
+msgid "Sheets and Bars: Quiet"
+msgstr "Platten und Stäbe: Dezent"
 
 #: src/app/qml/ResultPage.qml:185
 #, kde-format
-msgctxt "@item:inmenu colours of the sheets"
-msgid "Sheets: Natural"
-msgstr "Platten: Naturtöne"
+msgctxt "@item:inmenu colours of the sheets and bars"
+msgid "Sheets and Bars: Natural"
+msgstr "Platten und Stäbe: Naturtöne"
 
 #: src/app/qml/ResultPage.qml:186
 #, kde-format
-msgctxt "@item:inmenu colours of the sheets"
-msgid "Sheets: Strong"
-msgstr "Platten: Kräftig"
+msgctxt "@item:inmenu colours of the sheets and bars"
+msgid "Sheets and Bars: Strong"
+msgstr "Platten und Stäbe: Kräftig"
 
 #: src/app/qml/ResultPage.qml:199
 #, kde-format

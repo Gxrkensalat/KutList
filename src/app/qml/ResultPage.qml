@@ -171,7 +171,7 @@ Kirigami.ScrollablePage {
     }
     readonly property Kirigami.Action colorsAction: Kirigami.Action {
         text: i18nc("@action:button part colours in the plan", "Colors")
-        tooltip: i18nc("@info:tooltip", "Colors of the parts and sheets in the plan and in exports")
+        tooltip: i18nc("@info:tooltip", "Colors of the parts, sheets and bars in the plan and in exports")
         icon.name: "color-management"
         children: [
             ColorAction { scheme: 0; text: i18nc("@item:inmenu part colours", "Standard") },
@@ -181,9 +181,9 @@ Kirigami.ScrollablePage {
             ColorAction { scheme: 4; text: i18nc("@item:inmenu part colours", "Vivid") },
             ColorAction { scheme: 5; text: i18nc("@item:inmenu part colours", "By Material") },
             Kirigami.Action { separator: true },
-            SheetPaletteAction { palette: 0; text: i18nc("@item:inmenu colours of the sheets", "Sheets: Quiet") },
-            SheetPaletteAction { palette: 1; text: i18nc("@item:inmenu colours of the sheets", "Sheets: Natural") },
-            SheetPaletteAction { palette: 2; text: i18nc("@item:inmenu colours of the sheets", "Sheets: Strong") }
+            SheetPaletteAction { palette: 0; text: i18nc("@item:inmenu colours of the sheets and bars", "Sheets and Bars: Quiet") },
+            SheetPaletteAction { palette: 1; text: i18nc("@item:inmenu colours of the sheets and bars", "Sheets and Bars: Natural") },
+            SheetPaletteAction { palette: 2; text: i18nc("@item:inmenu colours of the sheets and bars", "Sheets and Bars: Strong") }
         ]
     }
 
@@ -361,7 +361,7 @@ Kirigami.ScrollablePage {
                     }
                     BarView {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Kirigami.Units.gridUnit * 3.5
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 4
                         controller: ProjectController
                         barIndex: barDelegate.index
                         textColor: Kirigami.Theme.textColor

@@ -8,6 +8,7 @@
 
 #include <QFile>
 #include <QImage>
+#include <QPainter>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
@@ -127,6 +128,36 @@ private Q_SLOTS:
         QCOMPARE(sheetPaletteFromInt(99), SheetPalette::Quiet);
         QCOMPARE(colorSchemeFromInt(99), ColorScheme::Standard);
         QCOMPARE(colorSchemeFromInt(-1), ColorScheme::Standard);
+    }
+
+    void barFrame()
+    {
+        // Bars of different kinds differ in the frame and in the background.
+        Project p;
+        p.linearStock.resize(2);
+        p.linearParts.push_back({});
+        LayoutRenderer::Style style;
+        style.setColors({});
+        QSet<QRgb> frames;
+        QSet<QRgb> offcuts;
+        for (int i = 0; i < 2; ++i) {
+            BarLayout bar;
+            bar.stockIndex = i;
+            bar.length = 10000;
+            bar.pieces.push_back({0, 0, 0, 5000});
+            bar.offcut = 5000;
+            QImage img(400, 60, QImage::Format_RGB32);
+            img.fill(Qt::white);
+            QPainter painter(&img);
+            LayoutRenderer::paintBar(&painter, QRectF(img.rect()), p, bar, style);
+            painter.end();
+            QCOMPARE(img.pixelColor(100, 1), LayoutRenderer::sheetFrame(style.sheetPalette, i));
+            QCOMPARE(img.pixelColor(1, 20), LayoutRenderer::sheetFrame(style.sheetPalette, i));
+            frames.insert(img.pixel(100, 1));
+            offcuts.insert(LayoutRenderer::sheetFill(style.sheetPalette, i).rgb());
+        }
+        QCOMPARE(frames.size(), 2);
+        QCOMPARE(offcuts.size(), 2);
     }
 
     void csv()
