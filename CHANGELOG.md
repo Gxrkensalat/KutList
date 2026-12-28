@@ -9,9 +9,11 @@ All notable changes to KutList are listed here. The format follows
 ### Changed
 
 - The same project now gives the same plan on Linux, Windows and macOS. Plans can therefore differ from those of earlier versions
+- Vivid part colours: every row of the parts table gets its own colour, in the plan, the bars and the exports. Labels switch to white on dark colours
 
 ### Fixed
 
+- Windows: KutList did not find the QML modules in its own folder and only started with a changed import path
 - Pre-cutting: if the waste beside a part was narrower than the kerf, the cut could be missing from the plan, or the workshop mode showed it without the piece to be cut
 
 ## [0.1.2] - 2026-12-25

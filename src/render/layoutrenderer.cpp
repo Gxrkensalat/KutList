@@ -8,6 +8,9 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include <algorithm>
+#include <cmath>
+
 using namespace KutList;
 
 LayoutRenderer::LayoutRenderer(const Project &project, const SheetLayout &layout)
@@ -33,13 +36,27 @@ QTransform LayoutRenderer::transform(const QRectF &target) const
     return t;
 }
 
-QColor LayoutRenderer::materialColor(const QString &material, int partIndex)
+QColor LayoutRenderer::partColor(int partIndex)
 {
-    // Pastel colours; parts of one material share a hue, rows vary lightness slightly.
-    const QString key = materialKey(material);
-    const uint h = key.isEmpty() ? 30u : qHash(key) % 360u;
-    const int lightness = 200 + (partIndex % 4) * 8;
-    return QColor::fromHsl(int(h), 120, std::min(lightness, 235));
+    // Vivid colours: the golden angle keeps the hues of neighbouring rows far
+    // apart, the lightness steps separate rows that get a similar hue.
+    const int i = std::max(0, partIndex);
+    const int hue = int(std::fmod(i * 137.508, 360.0));
+    const int lightness = 105 + (i % 4) * 20;
+    return QColor::fromHsl(hue, 235, lightness);
+}
+
+QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)
+{
+    const auto linear = [](qreal v) {
+        return std::pow(v, 2.2);
+    };
+    const auto luminance = [&linear](const QColor &c) {
+        return 0.2126 * linear(c.redF()) + 0.7152 * linear(c.greenF()) + 0.0722 * linear(c.blueF());
+    };
+    // Whichever of dark ink and white has the higher contrast ratio.
+    const qreal l = luminance(fill) + 0.05;
+    return l / (luminance(darkInk) + 0.05) >= 1.05 / l ? darkInk : QColor(Qt::white);
 }
 
 QRectF LayoutRenderer::sheetArea(const QRectF &target, const Style &style) const
@@ -204,7 +221,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
         const QRectF r = mapRect(pl.rect);
         const Part *part = pl.partIndex >= 0 && pl.partIndex < int(m_project.parts.size()) ? &m_project.parts[pl.partIndex] : nullptr;
         const bool highlighted = pl.partIndex == style.highlightedPart;
-        QColor fill = materialColor(part ? part->material : QString(), pl.partIndex);
+        QColor fill = partColor(pl.partIndex);
         if (highlighted) {
             fill = style.highlight.lighter(150);
         }
@@ -265,7 +282,8 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             QFont f = font;
             f.setPixelSize(int(labelFontSize(r, style.fontPixelSize)));
             painter->setFont(f);
-            painter->setPen(style.ink);
+            const QColor ink = inkFor(fill, style.ink);
+            painter->setPen(ink);
             const qreal inset = 2 + (part->edges[0].isEmpty() && part->edges[1].isEmpty() && part->edges[2].isEmpty() && part->edges[3].isEmpty()
                                          ? 0
                                          : std::clamp(std::min(r.width(), r.height()) * 0.06, 2.0, 4.0));
@@ -274,8 +292,8 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
             // Name in the middle, in a muted colour, rotated for tall parts.
             const QString name = part->name.isEmpty() ? QStringLiteral("#%1").arg(pl.partIndex + 1) : part->name;
             const QFontMetricsF nfm(f);
-            QColor muted = style.ink;
-            muted.setAlphaF(0.55);
+            QColor muted = ink;
+            muted.setAlphaF(0.85);
             painter->setPen(muted);
             const bool vertical = inner.height() > inner.width() && nfm.horizontalAdvance(name) > inner.width();
             painter->save();
@@ -494,7 +512,7 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         const BarPiece &pc = bar.pieces[i];
         const QRectF r(xAt(pc.x), barRect.top(), qreal(pc.length) * scale, barRect.height());
         const LinearPart *lp = pc.partIndex >= 0 && pc.partIndex < int(project.linearParts.size()) ? &project.linearParts[pc.partIndex] : nullptr;
-        QColor fill = materialColor(lp ? lp->material : QString(), pc.partIndex);
+        QColor fill = partColor(pc.partIndex);
         const bool current = int(i) == currentPiece;
         if (current) {
             fill = style.highlight.lighter(150);
@@ -507,14 +525,15 @@ void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Pro
         if (!style.showLabels || !lp) {
             continue;
         }
-        painter->setPen(style.ink);
+        const QColor ink = inkFor(fill, style.ink);
+        painter->setPen(ink);
         const QString len = formatLength(pc.length, project.unit);
         const QString name = lp->name.isEmpty() ? QStringLiteral("#%1").arg(pc.partIndex + 1) : lp->name;
         const QRectF inner = r.adjusted(2, 1, -2, -1);
         if (inner.height() >= fm.height() * 2 && fm.horizontalAdvance(len) <= inner.width()) {
             painter->drawText(QRectF(inner.left(), inner.top(), inner.width(), fm.height()), Qt::AlignHCenter | Qt::AlignTop, len);
-            QColor muted = style.ink;
-            muted.setAlphaF(0.55);
+            QColor muted = ink;
+            muted.setAlphaF(0.85);
             painter->setPen(muted);
             painter->drawText(QRectF(inner.left(), inner.top() + fm.height(), inner.width(), inner.height() - fm.height()), Qt::AlignCenter,
                               fm.elidedText(name, Qt::ElideRight, inner.width()));

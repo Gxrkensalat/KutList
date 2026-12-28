@@ -20,8 +20,9 @@ public:
     struct Style {
         QColor background = Qt::white;
         QColor text = Qt::black;
-        /// Text drawn on top of sheets, parts and offcuts. Their fills are
-        /// always light, so this stays dark in a dark colour scheme.
+        /// Text drawn on top of sheets and offcuts. Their fills are always
+        /// light, so this stays dark in a dark colour scheme. On parts it is
+        /// replaced by white where the fill is too dark, see inkFor().
         QColor ink = QColor(0x23, 0x26, 0x29);
         QColor sheet = QColor(0xe8, 0xdc, 0xc4);
         QColor trim = QColor(0xb0, 0xa8, 0x98);
@@ -64,8 +65,11 @@ public:
     static void paintBar(QPainter *painter, const QRectF &target, const KutList::Project &project, const KutList::BarLayout &bar, const Style &style,
                          int currentPiece = -1);
 
-    /// Fill colour for a material, stable across runs.
-    static QColor materialColor(const QString &material, int partIndex);
+    /// Vivid fill colour for a row of the parts table, stable across runs.
+    static QColor partColor(int partIndex);
+
+    /// Text colour that is readable on a part fill: darkInk or white.
+    static QColor inkFor(const QColor &fill, const QColor &darkInk);
 
 private:
     const KutList::Project &m_project;
