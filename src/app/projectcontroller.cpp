@@ -76,12 +76,16 @@ private:
 constexpr int kMaxRecentFiles = 10;
 constexpr int kGoals = int(Objective::MinimizeCost) + 1;
 
-/// Names of the sheets that the optimizer can use but that have no price.
+/// Names of the sheets and bars that the optimizer can use but that have no price.
 QStringList namesWithoutPrice(const Project &project)
 {
     QStringList list;
     for (int i : KutList::sheetsWithoutPrice(project)) {
         const QString &name = project.sheets[i].name;
+        list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
+    }
+    for (int i : KutList::barsWithoutPrice(project)) {
+        const QString &name = project.linearStock[i].name;
         list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
     }
     return list;
@@ -1174,7 +1178,7 @@ QVariantList ProjectController::unplacedParts() const
     return list;
 }
 
-QStringList ProjectController::sheetsWithoutPrice() const
+QStringList ProjectController::stockWithoutPrice() const
 {
     if (!m_solution || m_solutionProject.options.objective != Objective::MinimizeCost) {
         return {};

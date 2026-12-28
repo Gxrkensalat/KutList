@@ -113,7 +113,7 @@ enum class Objective {
     MinimizeWaste, ///< fewest sheets / least waste, then large offcuts
     MinimizeCuts, ///< fewest cuts and shortest total cut length
     MinimizeFenceChanges, ///< fewest different fence settings at the saw
-    MinimizeCost, ///< lowest total price of the sheets, then fewest cuts
+    MinimizeCost, ///< lowest total price of the sheets and bars, then fewest cuts
 };
 
 KUTLISTCORE_EXPORT QString objectiveToString(Objective o);
@@ -248,6 +248,8 @@ KUTLISTCORE_EXPORT QString materialKey(const QString &name);
 /// Indices of the stock sheets that can be used for a part but have no price.
 /// Objective::MinimizeCost counts them as free.
 KUTLISTCORE_EXPORT std::vector<int> sheetsWithoutPrice(const Project &project);
+/// The same for bars: indices into Project::linearStock.
+KUTLISTCORE_EXPORT std::vector<int> barsWithoutPrice(const Project &project);
 
 /// Result of validating a part or sheet. The UI translates these codes.
 enum class Problem {

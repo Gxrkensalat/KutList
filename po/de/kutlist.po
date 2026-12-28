@@ -869,8 +869,9 @@ msgstr "Die Eingabe hat sich seit diesem Vergleich geändert."
 
 #: src/app/qml/CompareDialog.qml:79
 #, kde-format
-msgid "These sheets have no price and count as free: %1"
-msgstr "Diese Platten haben keinen Preis und zählen als kostenlos: %1"
+msgid "These sheets or bars have no price and count as free: %1"
+msgstr ""
+"Diese Platten oder Stäbe haben keinen Preis und zählen als kostenlos: %1"
 
 #: src/app/qml/CompareDialog.qml:93 src/app/qml/ResultPage.qml:95
 #, kde-format
@@ -2341,11 +2342,11 @@ msgstr[1] ""
 #: src/app/qml/ResultPage.qml:262
 #, kde-format
 msgid ""
-"The goal is the lowest cost, but these sheets have no price and count as "
-"free: %1"
+"The goal is the lowest cost, but these sheets or bars have no price and "
+"count as free: %1"
 msgstr ""
-"Das Ziel ist „Geringste Kosten“, aber diese Platten haben keinen Preis und "
-"zählen als kostenlos: %1"
+"Das Ziel ist „Geringste Kosten“, aber diese Platten oder Stäbe haben keinen "
+"Preis und zählen als kostenlos: %1"
 
 #: src/app/qml/ResultPage.qml:273
 #, kde-format

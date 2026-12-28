@@ -76,7 +76,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             visible: ProjectController.comparisonWithoutPrice.length > 0
             type: Kirigami.MessageType.Warning
-            text: i18n("These sheets have no price and count as free: %1", ProjectController.comparisonWithoutPrice.join(", "))
+            text: i18n("These sheets or bars have no price and count as free: %1", ProjectController.comparisonWithoutPrice.join(", "))
         }
 
         GridLayout {

@@ -258,9 +258,9 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
-            visible: ProjectController.sheetsWithoutPrice.length > 0
+            visible: ProjectController.stockWithoutPrice.length > 0
             type: Kirigami.MessageType.Warning
-            text: i18n("The goal is the lowest cost, but these sheets have no price and count as free: %1", ProjectController.sheetsWithoutPrice.join(", "))
+            text: i18n("The goal is the lowest cost, but these sheets or bars have no price and count as free: %1", ProjectController.stockWithoutPrice.join(", "))
         }
 
         Kirigami.InlineMessage {

@@ -104,7 +104,7 @@ struct RunConfig {
     /// tried, by position in Group::stock. Empty = always the smallest sheet.
     /// Whether a mix of sizes is cheap only shows once all parts are placed, so
     /// the search varies these numbers.
-    std::vector<int> wanted;
+    std::vector<int> wanted = {};
 };
 
 using Score = std::array<qint64, 8>;

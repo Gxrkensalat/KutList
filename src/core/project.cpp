@@ -259,4 +259,23 @@ std::vector<int> sheetsWithoutPrice(const Project &project)
     return list;
 }
 
+std::vector<int> barsWithoutPrice(const Project &project)
+{
+    std::vector<int> list;
+    for (size_t i = 0; i < project.linearStock.size(); ++i) {
+        const LinearStock &s = project.linearStock[i];
+        if (!s.enabled || s.price > 0 || validateLinearStock(s) != Problem::None) {
+            continue;
+        }
+        const bool used = std::any_of(project.linearParts.begin(), project.linearParts.end(), [&](const LinearPart &part) {
+            return part.enabled && part.quantity > 0 && part.length > 0
+                && (!project.options.considerMaterial || materialKey(part.material) == materialKey(s.material));
+        });
+        if (used) {
+            list.push_back(int(i));
+        }
+    }
+    return list;
+}
+
 } // namespace KutList

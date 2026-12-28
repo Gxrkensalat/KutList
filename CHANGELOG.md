@@ -10,7 +10,7 @@ All notable changes to KutList are listed here. The format follows
 
 - Compare Goals: calculates a plan for every goal and shows cost, sheets, waste, cuts, cut length and fence settings side by side. Each of the plans can be used directly
 - Order List: the sheets, bars and edge bands that the plan needs, with number and price. It can be copied as text or saved as CSV and is a page of the PDF
-- New goal Lowest cost: chooses the sheet sizes with the lowest total price, then the plan with the fewest cuts. A message names sheets without a price, as they count as free
+- New goal Lowest cost: chooses the sheet sizes and bars with the lowest total price, then the plan with the fewest cuts. A message names sheets and bars without a price, as they count as free
 
 ### Changed
 
@@ -20,6 +20,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Fixed
 
+- kutlist-cli left the bars out of the printed cost
 - Windows: KutList did not find the QML modules in its own folder and only started with a changed import path
 - Pre-cutting: if the waste beside a part was narrower than the kerf, the cut could be missing from the plan, or the workshop mode showed it without the piece to be cut
 
