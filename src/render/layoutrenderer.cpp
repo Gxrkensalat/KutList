@@ -84,7 +84,8 @@ struct StockColor {
     QRgb fill;
     QRgb frame;
 };
-constexpr std::array<StockColor, 12> stockColors = {{
+using StockPalette = std::array<StockColor, 12>;
+constexpr StockPalette quietPalette = {{
     {0xe8dcc4, 0x8a6d3b}, // wood
     {0xcbdef0, 0x2f6ea8}, // blue
     {0xd0e6c8, 0x4b8a3a}, // green
@@ -98,47 +99,64 @@ constexpr std::array<StockColor, 12> stockColors = {{
     {0xe0ecb0, 0x8fae1b}, // lime
     {0xc4c9ee, 0x3b46a0}, // indigo
 }};
+constexpr StockPalette naturalPalette = {{
+    {0xe8dcc4, 0x8a6d3b}, // beech
+    {0xc3d3d6, 0x4a7a87}, // water
+    {0xcfdab0, 0x5f7a35}, // moss
+    {0xe6b79c, 0xb04f26}, // terracotta
+    {0xcdbfd0, 0x66507a}, // heather
+    {0xf0e4b0, 0xc49a1c}, // straw
+    {0xc2a284, 0x5a3620}, // walnut
+    {0xd8d5cf, 0x7a7670}, // stone
+    {0xe0bcbc, 0x963f48}, // cherry
+    {0xb3c4a6, 0x2f5233}, // forest
+    {0xf3cf9f, 0xd98420}, // honey
+    {0xb9c2c6, 0x34454d}, // slate
+}};
+constexpr StockPalette strongPalette = {{
+    {0xdfc08a, 0x7a5a22}, // wood
+    {0x8fbce6, 0x1f5c96}, // blue
+    {0x9ed08c, 0x357a24}, // green
+    {0xee9f9f, 0x982a2a}, // red
+    {0xbfa6e4, 0x56368f}, // violet
+    {0xf2dc62, 0xb08f00}, // yellow
+    {0x82d0c6, 0x136e65}, // teal
+    {0xb4babf, 0x50565b}, // grey
+    {0xf7b068, 0xc4600c}, // orange
+    {0xe8a0d0, 0x96287a}, // pink
+    {0xc6dc60, 0x728c10}, // lime
+    {0x9aa4e4, 0x2c3688}, // indigo
+}};
+
+const StockColor &stockColor(SheetPalette palette, int stockIndex)
+{
+    const StockPalette &colors = palette == SheetPalette::Natural ? naturalPalette : palette == SheetPalette::Strong ? strongPalette : quietPalette;
+    return colors[std::max(0, stockIndex) % colors.size()];
+}
 } // namespace
 
-QColor LayoutRenderer::sheetFill(SheetColor color, int stockIndex)
+QColor LayoutRenderer::sheetFill(SheetPalette palette, int stockIndex)
 {
-    switch (color) {
-    case SheetColor::LightGray:
-        return QColor(0xe3, 0xe5, 0xe7);
-    case SheetColor::White:
-        return QColor(0xfa, 0xfa, 0xfa);
-    case SheetColor::LightBlue:
-        return QColor(0xd9, 0xe5, 0xef);
-    case SheetColor::LightGreen:
-        return QColor(0xdd, 0xe8, 0xd7);
-    case SheetColor::Wood:
-        return QColor(stockColors[0].fill);
-    case SheetColor::ByStock:
-        break;
-    }
-    return QColor(stockColors[std::max(0, stockIndex) % stockColors.size()].fill);
+    return QColor(stockColor(palette, stockIndex).fill);
 }
 
-QColor LayoutRenderer::sheetFrame(SheetColor color, int stockIndex)
+QColor LayoutRenderer::sheetFrame(SheetPalette palette, int stockIndex)
 {
-    if (color == SheetColor::ByStock) {
-        return QColor(stockColors[std::max(0, stockIndex) % stockColors.size()].frame);
-    }
-    return sheetFill(color, stockIndex).darker(190);
+    return QColor(stockColor(palette, stockIndex).frame);
 }
 
 void LayoutRenderer::Style::setColors(const PlanColors &colors)
 {
     colorScheme = colors.parts;
-    sheetColor = colors.sheet;
+    sheetPalette = colors.sheets;
     setStock(0);
 }
 
 void LayoutRenderer::Style::setStock(int stockIndex)
 {
-    sheet = sheetFill(sheetColor, stockIndex);
+    sheet = sheetFill(sheetPalette, stockIndex);
     trim = sheet.darker(133);
-    frame = sheetFrame(sheetColor, stockIndex);
+    frame = sheetFrame(sheetPalette, stockIndex);
 }
 
 QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)

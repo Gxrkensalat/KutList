@@ -2242,36 +2242,6 @@ msgctxt "@item:inmenu part colours"
 msgid "By Material"
 msgstr "Nach Material"
 
-#: src/app/qml/ResultPage.qml:184
-#, kde-format
-msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheets: Wood"
-msgstr "Platten: Holz"
-
-#: src/app/qml/ResultPage.qml:185
-#, kde-format
-msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheets: Light Gray"
-msgstr "Platten: Hellgrau"
-
-#: src/app/qml/ResultPage.qml:186
-#, kde-format
-msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheets: White"
-msgstr "Platten: Weiß"
-
-#: src/app/qml/ResultPage.qml:187
-#, kde-format
-msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheets: Light Blue"
-msgstr "Platten: Hellblau"
-
-#: src/app/qml/ResultPage.qml:188
-#, kde-format
-msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheets: Light Green"
-msgstr "Platten: Hellgrün"
-
 #: src/app/qml/ResultPage.qml:201
 #, kde-format
 msgctxt "@title:window"
@@ -3171,6 +3141,18 @@ msgstr "QR-Codes sind in dieser Version nicht verfügbar."
 
 #: src/app/qml/ResultPage.qml
 #, kde-format
-msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheets: By Type"
-msgstr "Platten: nach Sorte"
+msgctxt "@item:inmenu colours of the sheets"
+msgid "Sheets: Quiet"
+msgstr "Platten: Dezent"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu colours of the sheets"
+msgid "Sheets: Natural"
+msgstr "Platten: Naturtöne"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu colours of the sheets"
+msgid "Sheets: Strong"
+msgstr "Platten: Kräftig"

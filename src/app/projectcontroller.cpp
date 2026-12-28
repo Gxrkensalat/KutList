@@ -764,7 +764,7 @@ void ProjectController::loadSettings()
     m_firstStart = !general.readEntry("FirstStartDone", general.hasKey("AutoOptimize"));
     m_autoOptimize = general.readEntry("AutoOptimize", false);
     m_planColors.parts = colorSchemeFromInt(general.readEntry("PartColorScheme", 0));
-    m_planColors.sheet = sheetColorFromInt(general.readEntry("SheetColor", 0));
+    m_planColors.sheets = sheetPaletteFromInt(general.readEntry("SheetPalette", 0));
     m_inputPanelWidth = general.readEntry("InputPanelWidth", 0.0);
     m_recentFiles = KSharedConfig::openConfig()->group(QStringLiteral("RecentFiles")).readEntry("Files", QStringList());
 }
@@ -774,7 +774,7 @@ void ProjectController::saveSettings() const
     auto config = KSharedConfig::openConfig();
     config->group(QStringLiteral("General")).writeEntry("AutoOptimize", m_autoOptimize);
     config->group(QStringLiteral("General")).writeEntry("PartColorScheme", int(m_planColors.parts));
-    config->group(QStringLiteral("General")).writeEntry("SheetColor", int(m_planColors.sheet));
+    config->group(QStringLiteral("General")).writeEntry("SheetPalette", int(m_planColors.sheets));
     config->group(QStringLiteral("General")).writeEntry("InputPanelWidth", m_inputPanelWidth);
     if (!m_firstStart) {
         config->group(QStringLiteral("General")).writeEntry("FirstStartDone", true);
@@ -811,13 +811,13 @@ void ProjectController::setColorScheme(int scheme)
     Q_EMIT planColorsChanged();
 }
 
-void ProjectController::setSheetColor(int color)
+void ProjectController::setSheetPalette(int palette)
 {
-    const SheetColor sheet = sheetColorFromInt(color);
-    if (m_planColors.sheet == sheet) {
+    const SheetPalette sheets = sheetPaletteFromInt(palette);
+    if (m_planColors.sheets == sheets) {
         return;
     }
-    m_planColors.sheet = sheet;
+    m_planColors.sheets = sheets;
     saveSettings();
     Q_EMIT planColorsChanged();
 }

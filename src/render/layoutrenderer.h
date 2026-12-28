@@ -25,7 +25,7 @@ public:
         void setStock(int stockIndex);
 
         ColorScheme colorScheme = ColorScheme::Standard;
-        SheetColor sheetColor = SheetColor::ByStock;
+        SheetPalette sheetPalette = SheetPalette::Quiet;
         QColor background = Qt::white;
         QColor text = Qt::black;
         /// Text drawn on top of sheets and offcuts. Their fills are always
@@ -78,10 +78,10 @@ public:
     static QColor partColor(ColorScheme scheme, int partIndex, const QString &material);
 
     /// Background colour of a sheet from the given row of the stock table.
-    static QColor sheetFill(SheetColor color, int stockIndex);
+    static QColor sheetFill(SheetPalette palette, int stockIndex);
 
     /// Colour of the frame around a sheet: a stronger tone of its background.
-    static QColor sheetFrame(SheetColor color, int stockIndex);
+    static QColor sheetFrame(SheetPalette palette, int stockIndex);
 
     /// Text colour that is readable on a part fill: darkInk or white.
     static QColor inkFor(const QColor &fill, const QColor &darkInk);

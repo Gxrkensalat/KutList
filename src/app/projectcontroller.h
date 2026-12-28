@@ -84,8 +84,8 @@ class ProjectController : public QObject
     /// Width of the input panel set by the user, 0 = default. Stored in the app config.
     /// Part colours in the plan and the exports, a ColorScheme value.
     Q_PROPERTY(int colorScheme READ colorScheme WRITE setColorScheme NOTIFY planColorsChanged)
-    /// Background of the sheets, a SheetColor value.
-    Q_PROPERTY(int sheetColor READ sheetColor WRITE setSheetColor NOTIFY planColorsChanged)
+    /// Background and frame colours of the sheets, a SheetPalette value.
+    Q_PROPERTY(int sheetPalette READ sheetPalette WRITE setSheetPalette NOTIFY planColorsChanged)
     Q_PROPERTY(double inputPanelWidth READ inputPanelWidth WRITE setInputPanelWidth NOTIFY inputPanelWidthChanged)
 
     /// True if part labels can carry QR codes (built with KF6 Prison).
@@ -200,11 +200,11 @@ public:
         return int(m_planColors.parts);
     }
     void setColorScheme(int scheme);
-    int sheetColor() const
+    int sheetPalette() const
     {
-        return int(m_planColors.sheet);
+        return int(m_planColors.sheets);
     }
-    void setSheetColor(int color);
+    void setSheetPalette(int palette);
     const PlanColors &planColors() const
     {
         return m_planColors;

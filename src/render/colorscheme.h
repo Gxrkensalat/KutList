@@ -22,27 +22,24 @@ constexpr ColorScheme colorSchemeFromInt(int value)
     return value >= 0 && value < ColorSchemeCount ? ColorScheme(value) : ColorScheme::Standard;
 }
 
-/// Background of the sheets and bars: quiet colours behind the parts. Also
-/// stored in the settings, so only append new ones.
-enum class SheetColor {
-    ByStock, ///< an own colour per row of the stock table
-    Wood,
-    LightGray,
-    White,
-    LightBlue,
-    LightGreen,
+/// Colours of the sheets and bars: every row of the stock tables gets its own
+/// background and frame. Also stored in the settings, so only append new ones.
+enum class SheetPalette {
+    Quiet, ///< light tints that stay behind the parts
+    Natural, ///< wood and earth tones
+    Strong, ///< clearly coloured backgrounds
 };
 
-constexpr int SheetColorCount = 6;
+constexpr int SheetPaletteCount = 3;
 
-/// The sheet colour for a stored number, ByStock if it is unknown.
-constexpr SheetColor sheetColorFromInt(int value)
+/// The palette for a stored number, Quiet if it is unknown.
+constexpr SheetPalette sheetPaletteFromInt(int value)
 {
-    return value >= 0 && value < SheetColorCount ? SheetColor(value) : SheetColor::ByStock;
+    return value >= 0 && value < SheetPaletteCount ? SheetPalette(value) : SheetPalette::Quiet;
 }
 
 /// The colours the user chose for the plan.
 struct PlanColors {
     ColorScheme parts = ColorScheme::Standard;
-    SheetColor sheet = SheetColor::ByStock;
+    SheetPalette sheets = SheetPalette::Quiet;
 };

@@ -108,17 +108,23 @@ private Q_SLOTS:
                 QVERIFY2(std::max(a, b) / std::min(a, b) >= 3.9, qPrintable(fill.name()));
             }
         }
-        // Different sheets differ in background and frame, one colour is constant.
-        QSet<QRgb> sheets;
-        QSet<QRgb> frames;
-        for (int i = 0; i < 12; ++i) {
-            sheets.insert(LayoutRenderer::sheetFill(SheetColor::ByStock, i).rgb());
-            frames.insert(LayoutRenderer::sheetFrame(SheetColor::ByStock, i).rgb());
-            QCOMPARE(LayoutRenderer::sheetFill(SheetColor::White, i), LayoutRenderer::sheetFill(SheetColor::White, 0));
+        // Different sheets differ in background and frame, in every palette.
+        for (int s = 0; s < SheetPaletteCount; ++s) {
+            const SheetPalette palette = sheetPaletteFromInt(s);
+            QCOMPARE(int(palette), s);
+            QSet<QRgb> sheets;
+            QSet<QRgb> frames;
+            for (int i = 0; i < 12; ++i) {
+                const QColor fill = LayoutRenderer::sheetFill(palette, i);
+                sheets.insert(fill.rgb());
+                frames.insert(LayoutRenderer::sheetFrame(palette, i).rgb());
+                // Sizes on offcuts are always written in dark ink.
+                QVERIFY2((luminance(fill) + 0.05) / (luminance(darkInk) + 0.05) >= 4.5, qPrintable(fill.name()));
+            }
+            QCOMPARE(sheets.size(), 12);
+            QCOMPARE(frames.size(), 12);
         }
-        QCOMPARE(sheets.size(), 12);
-        QCOMPARE(frames.size(), 12);
-        QCOMPARE(sheetColorFromInt(99), SheetColor::ByStock);
+        QCOMPARE(sheetPaletteFromInt(99), SheetPalette::Quiet);
         QCOMPARE(colorSchemeFromInt(99), ColorScheme::Standard);
         QCOMPARE(colorSchemeFromInt(-1), ColorScheme::Standard);
     }
