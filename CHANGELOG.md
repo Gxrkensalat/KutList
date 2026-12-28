@@ -6,6 +6,10 @@ All notable changes to KutList are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- New goal Lowest cost: chooses the sheet sizes with the lowest total price, then the plan with the fewest cuts. A message names sheets without a price, as they count as free
+
 ### Changed
 
 - The same project now gives the same plan on Linux, Windows and macOS. Plans can therefore differ from those of earlier versions

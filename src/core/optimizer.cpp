@@ -100,6 +100,11 @@ struct RunConfig {
     /// Adaptive panels: fill a table saw panel with parts first, then cut it
     /// off the sheet at the size the parts actually need.
     bool adaptive = false;
+    /// Lowest cost only: how many sheets of each size to take before others are
+    /// tried, by position in Group::stock. Empty = always the smallest sheet.
+    /// Whether a mix of sizes is cheap only shows once all parts are placed, so
+    /// the search varies these numbers.
+    std::vector<int> wanted;
 };
 
 using Score = std::array<qint64, 8>;
@@ -146,7 +151,7 @@ public:
                 findInSheet(res.sheets[s], int(s), item, cfg.fit, best);
             }
             if (best.sheet < 0) {
-                const int stockPos = chooseStock(item, remaining, cfg.singleStock);
+                const int stockPos = chooseStock(item, remaining, cfg, res);
                 if (stockPos < 0) {
                     res.unplaced.push_back(idx);
                     continue;
@@ -228,7 +233,7 @@ public:
                 findInSheet(res.sheets[s], int(s), item, Fit::BestArea, best, Leaves::Rough);
             }
             if (best.sheet < 0) {
-                const int stockPos = chooseStock(item, remaining, cfg.singleStock);
+                const int stockPos = chooseStock(item, remaining, cfg, res);
                 if (stockPos < 0) {
                     res.unplaced.push_back(idx);
                     done[idx] = 1;
@@ -550,7 +555,39 @@ private:
         }
     }
 
-    int chooseStock(const Item &item, const std::vector<int> &remaining, int singleStock) const
+    /// Stock for a new sheet, with the wanted numbers of cfg if possible. They
+    /// never override the priorities.
+    int chooseStock(const Item &item, const std::vector<int> &remaining, const RunConfig &cfg, const RunResult &res) const
+    {
+        const int pos = smallestStock(item, remaining, cfg.singleStock);
+        if (pos < 0 || cfg.wanted.empty()) {
+            return pos;
+        }
+        std::vector<int> left = cfg.wanted;
+        for (const PackedSheet &s : res.sheets) {
+            --left[s.stockPos];
+        }
+        for (size_t i = 0; i < left.size(); ++i) {
+            left[i] = std::min(left[i], remaining[i]);
+        }
+        const int wantedPos = smallestStock(item, left, cfg.singleStock);
+        auto priority = [this](int p) {
+            return m_project.sheets[m_group.stock[p]].priority;
+        };
+        return wantedPos >= 0 && priority(wantedPos) == priority(pos) ? wantedPos : pos;
+    }
+
+    /// Total price of the sheets in hundredths of the currency.
+    qint64 cost(const RunResult &res) const
+    {
+        qint64 sum = 0;
+        for (const PackedSheet &s : res.sheets) {
+            sum += qRound64(m_project.sheets[m_group.stock[s.stockPos]].price * 100.0);
+        }
+        return sum;
+    }
+
+    int smallestStock(const Item &item, const std::vector<int> &remaining, int singleStock) const
     {
         int bestPos = -1;
         int bestPriority = INT_MAX;
@@ -804,6 +841,9 @@ private:
         }
         const qint64 unplaced = qint64(res.unplaced.size());
         const qint64 sheets = qint64(res.sheets.size());
+        if (m_project.options.objective == Objective::MinimizeCost) {
+            return {unplaced, unplacedArea, cost(res), usedArea, minFill};
+        }
         if (m_project.options.objective == Objective::MinimizeWaste) {
             return {unplaced, unplacedArea, usedArea, sheets, minFill};
         }
@@ -875,6 +915,8 @@ private:
             const qint64 distinct = m_project.fence.enabled ? fenceChanges : std::unique(fences.begin(), fences.end()) - fences.begin();
             return {unplaced, unplacedArea, sheets, roughCount, distinct, usedArea, cutCount, roughLength};
         }
+        case Objective::MinimizeCost:
+            return {unplaced, unplacedArea, cost(res), roughCount, cutCount + roughCount, cutLength + roughLength, usedArea, -largestOffcut};
         case Objective::MinimizeWaste:
             break;
         }
@@ -953,6 +995,13 @@ std::vector<RunConfig> deterministicConfigs(const Project &project, const Group 
     return configs;
 }
 
+/// Random number of wanted sheets of one size: often none, sometimes any number.
+int randomWanted(std::mt19937 &rng)
+{
+    const int v = int(rng() % 8);
+    return v < 3 ? 0 : (v == 7 ? INT_MAX : v - 2);
+}
+
 RunConfig randomConfig(const Project &project, const Group &g, const std::vector<int> &stockChoices, quint32 seed, int run)
 {
     std::mt19937 rng(seed * 2654435761u + quint32(run) * 40503u + 17u);
@@ -971,6 +1020,13 @@ RunConfig randomConfig(const Project &project, const Group &g, const std::vector
     cfg.panels = project.preCut.enabled && rng2() % 2 == 0;
     cfg.presplit = project.preCut.enabled ? int(rng2() % 9) : 0;
     cfg.adaptive = project.preCut.enabled && rng2() % 3 == 0;
+    if (project.options.objective == Objective::MinimizeCost && g.stock.size() > 1) {
+        // Separate stream again, the other goals are not affected.
+        std::mt19937 rng3(seed * 7919u + quint32(run) * 104729u + 5u);
+        for (size_t i = 0; i < g.stock.size(); ++i) {
+            cfg.wanted.push_back(randomWanted(rng3));
+        }
+    }
     return cfg;
 }
 
@@ -2298,6 +2354,9 @@ Solution Optimizer::optimize(const Project &project, const Control &control)
                     }
                     if (rng() % 2 == 0) {
                         std::swap(child.cfg.order[rng() % n], child.cfg.order[rng() % n]);
+                    }
+                    if (!child.cfg.wanted.empty() && rng() % 3 == 0) {
+                        child.cfg.wanted[rng() % child.cfg.wanted.size()] = randomWanted(rng);
                     }
                     if (rng() % 8 == 0) {
                         child.cfg.split = kSplits[rng() % kSplits.size()];

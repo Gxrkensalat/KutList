@@ -492,7 +492,7 @@ void ProjectController::setOption(const QString &key, const QVariant &value)
         } else if (key == QLatin1String("minEdgeOverhang")) {
             setLength(p.minEdgeOverhang);
         } else if (key == QLatin1String("objective")) {
-            p.options.objective = Objective(std::clamp(value.toInt(), 0, 2));
+            p.options.objective = Objective(std::clamp(value.toInt(), 0, 3));
         } else if (key == QLatin1String("firstCut")) {
             p.options.firstCut = FirstCut(std::clamp(value.toInt(), 0, 2));
         } else if (key == QLatin1String("singleSheetSize")) {
@@ -926,6 +926,19 @@ QVariantList ProjectController::unplacedParts() const
         e[QStringLiteral("count")] = u.count;
         e[QStringLiteral("size")] = QStringLiteral("%1 × %2").arg(KutList::formatLength(cs.length, p.unit), KutList::formatLength(cs.width, p.unit));
         list << e;
+    }
+    return list;
+}
+
+QStringList ProjectController::sheetsWithoutPrice() const
+{
+    QStringList list;
+    if (!m_solution || m_solutionProject.options.objective != Objective::MinimizeCost) {
+        return list;
+    }
+    for (int i : KutList::sheetsWithoutPrice(m_solutionProject)) {
+        const QString &name = m_solutionProject.sheets[i].name;
+        list << (name.isEmpty() ? i18n("Row %1", i + 1) : name);
     }
     return list;
 }

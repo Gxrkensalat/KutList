@@ -972,6 +972,53 @@ private Q_SLOTS:
         QVERIFY(s.stats.fenceSettings <= w.stats.fenceSettings);
     }
 
+    void costObjective()
+    {
+        // Two small sheets have less waste, but the large one is cheaper.
+        Project p = baseProject(10000, 5000);
+        p.sheets[0].price = 30;
+        StockSheet large = p.sheets[0];
+        large.length = 25000;
+        large.width = 10000;
+        large.price = 50;
+        p.sheets.push_back(large);
+        p.parts.push_back(makePart(10000, 5000, 2));
+        const Solution waste = Optimizer::optimize(p);
+        QCOMPARE(waste.stats.materialCost, 60.0);
+        p.options.objective = Objective::MinimizeCost;
+        const Solution cost = Optimizer::optimize(p);
+        QVERIFY(cost.unplaced.empty());
+        verifyGeometry(p, cost);
+        QCOMPARE(cost.stats.materialCost, 50.0);
+
+        // Limited stock is respected, parts are never left out to save money.
+        p.sheets[1].quantity = 1;
+        p.parts[0].quantity = 7; // five fit on the large sheet
+        const Solution limited = Optimizer::optimize(p);
+        QVERIFY(limited.unplaced.empty());
+        QCOMPARE(limited.stats.materialCost, 50.0 + 2 * 30.0);
+
+        // Sheets with a better priority are still used first.
+        p.parts[0].quantity = 2;
+        p.sheets[0].priority = p.sheets[1].priority - 1;
+        QCOMPARE(Optimizer::optimize(p).stats.materialCost, 60.0);
+    }
+
+    void sheetsWithoutPriceAreReported()
+    {
+        Project p = baseProject(28000, 20700);
+        p.sheets[0].material = QStringLiteral("Oak");
+        p.sheets.push_back(p.sheets[0]);
+        p.sheets[1].price = 20;
+        p.sheets.push_back(p.sheets[0]);
+        p.sheets[2].material = QStringLiteral("Birch"); // no part needs it
+        p.sheets.push_back(p.sheets[0]);
+        p.sheets[3].enabled = false;
+        p.parts.push_back(makePart(6000, 4000));
+        p.parts[0].material = QStringLiteral("Oak");
+        QCOMPARE(sheetsWithoutPrice(p), std::vector<int>{0});
+    }
+
     void geneticSearchIsDeterministic()
     {
         Project p = baseProject(28000, 20700);

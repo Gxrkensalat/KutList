@@ -1068,6 +1068,21 @@ msgctxt "optimization goal"
 msgid "Fewest fence changes"
 msgstr "Wenig Anschlagwechsel"
 
+#: src/app/qml/ResultPage.qml:32 src/app/qml/OptionsView.qml:180
+#, kde-format
+msgctxt "optimization goal"
+msgid "Lowest cost"
+msgstr "Geringste Kosten"
+
+#: src/app/qml/ResultPage.qml:248
+#, kde-format
+msgid ""
+"The goal is the lowest cost, but these sheets have no price and count as "
+"free: %1"
+msgstr ""
+"Das Ziel ist „Geringste Kosten“, aber diese Platten haben keinen Preis und "
+"zählen als kostenlos: %1"
+
 #: src/app/qml/ResultPage.qml:33 src/app/qml/OptionsView.qml:186
 #, kde-format
 msgctxt "first cut direction"
