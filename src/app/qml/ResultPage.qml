@@ -181,11 +181,12 @@ Kirigami.ScrollablePage {
             ColorAction { scheme: 4; text: i18nc("@item:inmenu part colours", "Vivid") },
             ColorAction { scheme: 5; text: i18nc("@item:inmenu part colours", "By Material") },
             Kirigami.Action { separator: true },
-            SheetColorAction { color: 0; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Wood") },
-            SheetColorAction { color: 1; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Light Gray") },
-            SheetColorAction { color: 2; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: White") },
-            SheetColorAction { color: 3; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Light Blue") },
-            SheetColorAction { color: 4; text: i18nc("@item:inmenu background colour of the sheets", "Sheet: Light Green") }
+            SheetColorAction { color: 0; text: i18nc("@item:inmenu background colour of the sheets", "Sheets: By Type") },
+            SheetColorAction { color: 1; text: i18nc("@item:inmenu background colour of the sheets", "Sheets: Wood") },
+            SheetColorAction { color: 2; text: i18nc("@item:inmenu background colour of the sheets", "Sheets: Light Gray") },
+            SheetColorAction { color: 3; text: i18nc("@item:inmenu background colour of the sheets", "Sheets: White") },
+            SheetColorAction { color: 4; text: i18nc("@item:inmenu background colour of the sheets", "Sheets: Light Blue") },
+            SheetColorAction { color: 5; text: i18nc("@item:inmenu background colour of the sheets", "Sheets: Light Green") }
         ]
     }
 

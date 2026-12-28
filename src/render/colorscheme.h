@@ -25,6 +25,7 @@ constexpr ColorScheme colorSchemeFromInt(int value)
 /// Background of the sheets and bars: quiet colours behind the parts. Also
 /// stored in the settings, so only append new ones.
 enum class SheetColor {
+    ByStock, ///< an own colour per row of the stock table
     Wood,
     LightGray,
     White,
@@ -32,16 +33,16 @@ enum class SheetColor {
     LightGreen,
 };
 
-constexpr int SheetColorCount = 5;
+constexpr int SheetColorCount = 6;
 
-/// The sheet colour for a stored number, Wood if it is unknown.
+/// The sheet colour for a stored number, ByStock if it is unknown.
 constexpr SheetColor sheetColorFromInt(int value)
 {
-    return value >= 0 && value < SheetColorCount ? SheetColor(value) : SheetColor::Wood;
+    return value >= 0 && value < SheetColorCount ? SheetColor(value) : SheetColor::ByStock;
 }
 
 /// The colours the user chose for the plan.
 struct PlanColors {
     ColorScheme parts = ColorScheme::Standard;
-    SheetColor sheet = SheetColor::Wood;
+    SheetColor sheet = SheetColor::ByStock;
 };

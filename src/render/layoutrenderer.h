@@ -21,8 +21,11 @@ public:
     struct Style {
         /// Applies the chosen part and sheet colours.
         void setColors(const PlanColors &colors);
+        /// Sets sheet, trim and frame for a sheet from the given row of the stock table.
+        void setStock(int stockIndex);
 
         ColorScheme colorScheme = ColorScheme::Standard;
+        SheetColor sheetColor = SheetColor::ByStock;
         QColor background = Qt::white;
         QColor text = Qt::black;
         /// Text drawn on top of sheets and offcuts. Their fills are always
@@ -31,6 +34,7 @@ public:
         QColor ink = QColor(0x23, 0x26, 0x29);
         QColor sheet = QColor(0xe8, 0xdc, 0xc4);
         QColor trim = QColor(0xb0, 0xa8, 0x98);
+        QColor frame = QColor(0x8a, 0x6d, 0x3b);
         QColor highlight = QColor(0x3d, 0xae, 0xe9);
         QColor edgeBand = QColor(0x23, 0x26, 0x29);
         QColor dimension = QColor(0xc0, 0x39, 0x2b);
@@ -73,8 +77,11 @@ public:
     /// Fill colour for a row of the parts table, stable across runs.
     static QColor partColor(ColorScheme scheme, int partIndex, const QString &material);
 
-    /// Background colour of a sheet.
-    static QColor sheetFill(SheetColor color);
+    /// Background colour of a sheet from the given row of the stock table.
+    static QColor sheetFill(SheetColor color, int stockIndex);
+
+    /// Colour of the frame around a sheet: a stronger tone of its background.
+    static QColor sheetFrame(SheetColor color, int stockIndex);
 
     /// Text colour that is readable on a part fill: darkInk or white.
     static QColor inkFor(const QColor &fill, const QColor &darkInk);

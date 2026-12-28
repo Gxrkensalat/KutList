@@ -16,7 +16,7 @@ All notable changes to KutList are listed here. The format follows
 
 - The same project now gives the same plan on Linux, Windows and macOS. Plans can therefore differ from those of earlier versions
 - Every row of the parts table gets its own colour in the plan, the bars and the exports. The Colors menu above the plan switches between standard, basic, muted, pastel and vivid colours or one colour per material. Labels switch to white on dark colours
-- Sheets have a frame, so that they stay visible when parts cover them completely. Their background colour can be chosen in the Colors menu
+- Sheets have a frame, so that they stay visible when parts cover them completely. Every row of the stock tables has its own quiet background and frame colour, so that different sheets are easy to tell apart. A single background colour can be chosen in the Colors menu
 
 ### Fixed
 

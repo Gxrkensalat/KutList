@@ -2244,32 +2244,32 @@ msgstr "Nach Material"
 #: src/app/qml/ResultPage.qml:184
 #, kde-format
 msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheet: Wood"
-msgstr "Platte: Holz"
+msgid "Sheets: Wood"
+msgstr "Platten: Holz"
 
 #: src/app/qml/ResultPage.qml:185
 #, kde-format
 msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheet: Light Gray"
-msgstr "Platte: Hellgrau"
+msgid "Sheets: Light Gray"
+msgstr "Platten: Hellgrau"
 
 #: src/app/qml/ResultPage.qml:186
 #, kde-format
 msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheet: White"
-msgstr "Platte: Weiß"
+msgid "Sheets: White"
+msgstr "Platten: Weiß"
 
 #: src/app/qml/ResultPage.qml:187
 #, kde-format
 msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheet: Light Blue"
-msgstr "Platte: Hellblau"
+msgid "Sheets: Light Blue"
+msgstr "Platten: Hellblau"
 
 #: src/app/qml/ResultPage.qml:188
 #, kde-format
 msgctxt "@item:inmenu background colour of the sheets"
-msgid "Sheet: Light Green"
-msgstr "Platte: Hellgrün"
+msgid "Sheets: Light Green"
+msgstr "Platten: Hellgrün"
 
 #: src/app/qml/ResultPage.qml:201
 #, kde-format
@@ -3167,3 +3167,9 @@ msgstr "QR-Codes sind in dieser Version nicht verfügbar."
 #~ msgctxt "@info:tooltip"
 #~ msgid "Direction of the first cut"
 #~ msgstr "Richtung des ersten Schnitts"
+
+#: src/app/qml/ResultPage.qml
+#, kde-format
+msgctxt "@item:inmenu background colour of the sheets"
+msgid "Sheets: By Type"
+msgstr "Platten: nach Sorte"

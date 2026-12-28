@@ -77,7 +77,30 @@ QColor LayoutRenderer::partColor(ColorScheme scheme, int partIndex, const QStrin
     return pick(standard);
 }
 
-QColor LayoutRenderer::sheetFill(SheetColor color)
+namespace
+{
+/// Quiet background and strong frame colours for the rows of the stock table.
+struct StockColor {
+    QRgb fill;
+    QRgb frame;
+};
+constexpr std::array<StockColor, 12> stockColors = {{
+    {0xe8dcc4, 0x8a6d3b}, // wood
+    {0xcbdef0, 0x2f6ea8}, // blue
+    {0xd0e6c8, 0x4b8a3a}, // green
+    {0xf0d3d3, 0xa83c3c}, // red
+    {0xdcd2ee, 0x6b4ca0}, // violet
+    {0xf4ecb8, 0xc9a800}, // yellow
+    {0xc2e6e1, 0x1f8a80}, // teal
+    {0xdcdee0, 0x6b7075}, // grey
+    {0xf9d3ae, 0xe07a1f}, // orange
+    {0xf0cde6, 0xb03a92}, // pink
+    {0xe0ecb0, 0x8fae1b}, // lime
+    {0xc4c9ee, 0x3b46a0}, // indigo
+}};
+} // namespace
+
+QColor LayoutRenderer::sheetFill(SheetColor color, int stockIndex)
 {
     switch (color) {
     case SheetColor::LightGray:
@@ -89,16 +112,33 @@ QColor LayoutRenderer::sheetFill(SheetColor color)
     case SheetColor::LightGreen:
         return QColor(0xdd, 0xe8, 0xd7);
     case SheetColor::Wood:
+        return QColor(stockColors[0].fill);
+    case SheetColor::ByStock:
         break;
     }
-    return QColor(0xe8, 0xdc, 0xc4);
+    return QColor(stockColors[std::max(0, stockIndex) % stockColors.size()].fill);
+}
+
+QColor LayoutRenderer::sheetFrame(SheetColor color, int stockIndex)
+{
+    if (color == SheetColor::ByStock) {
+        return QColor(stockColors[std::max(0, stockIndex) % stockColors.size()].frame);
+    }
+    return sheetFill(color, stockIndex).darker(190);
 }
 
 void LayoutRenderer::Style::setColors(const PlanColors &colors)
 {
     colorScheme = colors.parts;
-    sheet = sheetFill(colors.sheet);
+    sheetColor = colors.sheet;
+    setStock(0);
+}
+
+void LayoutRenderer::Style::setStock(int stockIndex)
+{
+    sheet = sheetFill(sheetColor, stockIndex);
     trim = sheet.darker(133);
+    frame = sheetFrame(sheetColor, stockIndex);
 }
 
 QColor LayoutRenderer::inkFor(const QColor &fill, const QColor &darkInk)
@@ -226,8 +266,10 @@ void drawDimensionLine(QPainter *painter, QPointF a, QPointF b, const QString &t
 }
 } // namespace
 
-void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const Style &style) const
+void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const Style &baseStyle) const
 {
+    Style style = baseStyle;
+    style.setStock(m_layout.stockIndex);
     const QRectF target = sheetArea(fullTarget, style);
     const QTransform t = transform(target);
     if (t.isIdentity()) {
@@ -244,7 +286,7 @@ void LayoutRenderer::paint(QPainter *painter, const QRectF &fullTarget, const St
     const QRectF sheetRect = mapRect(Rect{0, 0, m_layout.length, m_layout.width});
     // A frame outside the sheet keeps it visible when parts cover all of it.
     const qreal frame = frameWidth(style);
-    painter->fillRect(sheetRect.adjusted(-frame, -frame, frame, frame), style.sheet.darker(190));
+    painter->fillRect(sheetRect.adjusted(-frame, -frame, frame, frame), style.frame);
     painter->fillRect(sheetRect, style.trim);
     const QRectF usableRect = mapRect(m_layout.usable);
     // Kerf and slivers show in the sheet colour, slightly darker than offcuts.
@@ -541,8 +583,10 @@ int LayoutRenderer::placementAt(const QRectF &target, const QPointF &point, cons
     return -1;
 }
 
-void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Project &project, const BarLayout &bar, const Style &style, int currentPiece)
+void LayoutRenderer::paintBar(QPainter *painter, const QRectF &target, const Project &project, const BarLayout &bar, const Style &baseStyle, int currentPiece)
 {
+    Style style = baseStyle;
+    style.setStock(bar.stockIndex);
     if (bar.length <= 0 || target.isEmpty()) {
         return;
     }
