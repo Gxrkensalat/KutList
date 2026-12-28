@@ -15,13 +15,19 @@ Kirigami.Dialog {
 
     readonly property var results: ProjectController.comparison
     readonly property bool running: ProjectController.comparing
-    readonly property var columns: [
-        { key: "cost", best: "bestCost", title: i18nc("@label statistics", "Cost") },
-        { key: "sheets", best: "bestSheets", title: i18nc("@label statistics", "Sheets") },
-        { key: "waste", best: "bestWaste", title: i18nc("@title:column sheet area not used by parts", "Waste") },
-        { key: "cuts", best: "bestCuts", title: i18nc("@label statistics", "Cuts") },
-        { key: "cutLength", best: "bestCutLength", title: i18nc("@label statistics", "Cut length") },
-        { key: "fenceSettings", best: "bestFenceSettings", title: i18nc("@label statistics, number of different fence positions", "Fence settings") }
+    // Only the figures that this project has: sheets, bars or both.
+    readonly property bool hasBars: results.some(r => r.hasBars)
+    readonly property bool hasSheets: !hasBars || results.some(r => r.hasSheets)
+    readonly property var columns: allColumns.filter(c => c.kind === "bar" ? hasBars : (c.kind === "sheet" ? hasSheets : true))
+    readonly property var allColumns: [
+        { kind: "all", key: "cost", best: "bestCost", title: i18nc("@label statistics", "Cost") },
+        { kind: "sheet", key: "sheets", best: "bestSheets", title: i18nc("@label statistics", "Sheets") },
+        { kind: "sheet", key: "waste", best: "bestWaste", title: i18nc("@title:column sheet area not used by parts", "Waste") },
+        { kind: "sheet", key: "cuts", best: "bestCuts", title: i18nc("@label statistics", "Cuts") },
+        { kind: "sheet", key: "cutLength", best: "bestCutLength", title: i18nc("@label statistics", "Cut length") },
+        { kind: "sheet", key: "fenceSettings", best: "bestFenceSettings", title: i18nc("@label statistics, number of different fence positions", "Fence settings") },
+        { kind: "bar", key: "bars", best: "bestBars", title: i18nc("@label statistics, bars used for linear cutting", "Bars") },
+        { kind: "bar", key: "barWaste", best: "bestBarWaste", title: i18nc("@title:column bar length not used by pieces", "Bar waste") }
     ]
 
     /// Opens the dialog and compares, unless the results are still valid.

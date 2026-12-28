@@ -1059,6 +1059,26 @@ QVariantList ProjectController::comparison() const
                       KutList::formatArea(s.stats.sheetArea - s.stats.partsArea, p.unit),
                       p.unit == Unit::Inch ? QStringLiteral("ft²") : QStringLiteral("m²"));
          }},
+        {QStringLiteral("bars"),
+         QStringLiteral("bestBars"),
+         [](const Solution &s) {
+             return double(s.stats.barCount);
+         },
+         [](const Solution &s) {
+             return QString::number(s.stats.barCount);
+         }},
+        {QStringLiteral("barWaste"),
+         QStringLiteral("bestBarWaste"),
+         [](const Solution &s) {
+             return double(s.stats.barLength - s.stats.linearPartsLength);
+         },
+         [&](const Solution &s) {
+             const Length waste = s.stats.barLength - s.stats.linearPartsLength;
+             return QStringLiteral("%1 % (%2)")
+                 .arg(QLocale().toString(s.stats.barLength > 0 ? 100.0 * (1.0 - s.stats.linearUsage()) : 0.0, 'f', 1),
+                      p.unit == Unit::Inch ? QStringLiteral("%1 ft").arg(KutList::formatNumber(waste / 3048.0, 1))
+                                           : QStringLiteral("%1 m").arg(KutList::formatNumber(waste / 10000.0, 2)));
+         }},
         {QStringLiteral("cuts"),
          QStringLiteral("bestCuts"),
          [](const Solution &s) {
@@ -1092,6 +1112,8 @@ QVariantList ProjectController::comparison() const
         QVariantMap e;
         e[QStringLiteral("objective")] = int(i);
         e[QStringLiteral("unplaced")] = unplaced(s);
+        e[QStringLiteral("hasSheets")] = s.stats.sheetCount > 0;
+        e[QStringLiteral("hasBars")] = s.stats.barCount > 0;
         for (const Figure &f : figures) {
             // Marked only if it says something: some other goal is worse.
             bool best = unplaced(s) == fewestUnplaced;

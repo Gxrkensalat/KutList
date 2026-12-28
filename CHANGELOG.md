@@ -8,7 +8,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Added
 
-- Compare Goals: calculates a plan for every goal and shows cost, sheets, waste, cuts, cut length and fence settings side by side. Each of the plans can be used directly
+- Compare Goals: calculates a plan for every goal and shows cost, sheets, waste, cuts, cut length and fence settings side by side, for bars their number and waste. Each of the plans can be used directly
 - Order List: the sheets, bars and edge bands that the plan needs, with number and price. It can be copied as text or saved as CSV and is a page of the PDF
 - New goal Lowest cost: chooses the sheet sizes and bars with the lowest total price, then the plan with the fewest cuts. A message names sheets and bars without a price, as they count as free
 
