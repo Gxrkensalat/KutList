@@ -20,6 +20,7 @@ All notable changes to KutList are listed here. The format follows
 
 ### Fixed
 
+- PDF: the parts list has a title. Lists that go on over several pages repeat their title, and every page has a footer with the right page number
 - kutlist-cli left the bars out of the printed cost
 - Windows: KutList did not find the QML modules in its own folder and only started with a changed import path
 - Pre-cutting: if the waste beside a part was narrower than the kerf, the cut could be missing from the plan, or the workshop mode showed it without the piece to be cut

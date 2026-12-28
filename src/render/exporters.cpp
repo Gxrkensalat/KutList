@@ -103,9 +103,10 @@ public:
         Qt::Alignment align = Qt::AlignLeft;
     };
 
-    TableWriter(QPainter &painter, QPdfWriter &writer, const QRectF &area, std::vector<Column> columns)
+    /// newPage starts a page for the rest of the table and returns the y below its title.
+    TableWriter(QPainter &painter, std::function<qreal()> newPage, const QRectF &area, std::vector<Column> columns)
         : m_painter(painter)
-        , m_writer(writer)
+        , m_newPage(std::move(newPage))
         , m_area(area)
         , m_columns(std::move(columns))
         , m_y(area.top())
@@ -132,8 +133,7 @@ public:
         m_painter.setFont(pdfFont(8.5));
         const qreal h = rowHeight();
         if (m_y + h > m_area.bottom()) {
-            m_writer.newPage();
-            m_y = m_area.top();
+            m_y = m_newPage();
             header();
             m_painter.setFont(pdfFont(8.5));
         }
@@ -177,11 +177,21 @@ private:
     }
 
     QPainter &m_painter;
-    QPdfWriter &m_writer;
+    std::function<qreal()> m_newPage;
     QRectF m_area;
     std::vector<Column> m_columns;
     qreal m_y;
 };
+
+/// Title of a list below other content of a page, like pageTitle(); returns the y below it.
+qreal sectionTitle(QPainter &painter, const QRectF &area, qreal y, const QString &title)
+{
+    painter.setPen(Qt::black);
+    painter.setFont(pdfFont(14, true));
+    const qreal h = QFontMetricsF(painter.font()).height();
+    painter.drawText(QRectF(area.left(), y, area.width(), h), Qt::AlignLeft | Qt::AlignVCenter, title);
+    return y + h + mm(2);
+}
 
 /// Title line at the top of a page; returns the y below it.
 qreal pageTitle(QPainter &painter, const QRectF &area, const QString &title, const QString &subtitle)
@@ -330,6 +340,13 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
         firstPage = false;
         drawFooter(painter, area, footer, pageNumber);
     };
+    // Page for the rest of a list that does not fit on one page.
+    auto continuePage = [&](const QString &title) {
+        return [&, title] {
+            newPage();
+            return sectionTitle(painter, area, area.top(), i18nc("title of a list that goes on from the previous page", "%1 (continued)", title));
+        };
+    };
     const Statistics &st = solution.stats;
 
     if (options.partsList) {
@@ -376,8 +393,10 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
             y += fm.height() * 3;
         }
 
+        const QString listTitle = i18nc("@title", "Parts List");
+        y = sectionTitle(painter, area, y, listTitle);
         TableWriter table(painter,
-                          writer,
+                          continuePage(listTitle),
                           area,
                           {{i18nc("column: row number", "No."), 0.05, Qt::AlignRight},
                            {i18n("Name"), 0.17},
@@ -409,12 +428,13 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
 
     if (const QList<OrderLine> lines = options.orderList ? orderLines(project, solution) : QList<OrderLine>(); !lines.isEmpty()) {
         newPage();
+        const QString listTitle = i18nc("@title sheets, bars and edge bands to buy", "Order List");
         const qreal y = pageTitle(painter,
                                   area,
-                                  i18nc("@title sheets, bars and edge bands to buy", "Order List"),
+                                  listTitle,
                                   i18n("Everything this plan needs. Material you already have is not subtracted."));
         TableWriter table(painter,
-                          writer,
+                          continuePage(listTitle),
                           area,
                           {{i18n("Qty"), 0.09, Qt::AlignRight},
                            {i18n("Name"), 0.29},
@@ -455,7 +475,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
             style.showOffcutSizes = false;
             renderer.paint(&painter, QRectF(area.left(), y, area.width(), area.bottom() - y - mm(30)), style);
             TableWriter table(painter,
-                              writer,
+                              continuePage(i18n("Pre-cut: %1", title)),
                               area,
                               {{i18n("Panel"), 0.1}, {i18n("Size (%1)", unit), 0.2, Qt::AlignRight}, {i18n("Parts"), 0.7}});
             table.setY(area.bottom() - mm(28));
@@ -484,7 +504,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
                                              ? i18n("Cuts in sawing order. Far side: the remaining piece runs along the fence, the wanted piece is on the other side of the blade. Measured: width of the piece before the cut.")
                                              : i18n("Cuts in sawing order. Fence: distance from the reference edge of the piece."));
             TableWriter table(painter,
-                              writer,
+                              continuePage(i18n("Cut list: %1", title)),
                               area,
                               {{i18nc("column: cut number", "No."), 0.06, Qt::AlignRight},
                                {i18n("Kind"), 0.16},
@@ -523,8 +543,7 @@ bool writePlanPdf(const Project &project, const Solution &solution, const QStrin
             const BarLayout &bar = solution.bars[bi];
             const qreal blockH = barH + pt(10) * 1.6;
             if (y + blockH > area.bottom()) {
-                newPage();
-                y = area.top();
+                y = continuePage(i18nc("@title linear cutting", "Bars"))();
             }
             const LinearStock *stock = bar.stockIndex >= 0 && bar.stockIndex < int(project.linearStock.size()) ? &project.linearStock[bar.stockIndex] : nullptr;
             painter.setFont(pdfFont(9, true));
