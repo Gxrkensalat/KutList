@@ -354,6 +354,12 @@ msgstr "Name"
 msgid "Material"
 msgstr "Material"
 
+#: src/app/qml/OrderListDialog.qml:22 src/render/exporters.cpp:441
+#: src/render/exporters.cpp:922
+#, kde-format
+msgid "Size"
+msgstr "Größe"
+
 #: src/render/exporters.cpp:351
 #, kde-format
 msgid "Qty"
@@ -533,6 +539,46 @@ msgstr "Exemplar"
 #, kde-format
 msgid "Thickness"
 msgstr "Stärke"
+
+#: src/app/qml/OrderListDialog.qml:24 src/render/exporters.cpp:443
+#: src/render/exporters.cpp:924
+#, kde-format
+msgctxt "column: price per piece or metre"
+msgid "Unit price"
+msgstr "Einzelpreis"
+
+#: src/app/qml/OrderListDialog.qml:25 src/app/qml/OrderListDialog.qml:110
+#: src/render/exporters.cpp:444 src/render/exporters.cpp:451
+#: src/render/exporters.cpp:925 src/render/exporters.cpp:930
+#, kde-format
+msgctxt "column: price of all pieces"
+msgid "Total"
+msgstr "Gesamt"
+
+#: src/app/qml/OrderListDialog.qml:28 src/render/exporters.cpp:430
+#, kde-format
+msgctxt "@title sheets, bars and edge bands to buy"
+msgid "Order List"
+msgstr "Bestellliste"
+
+#: src/app/qml/OrderListDialog.qml:34
+#, kde-format
+msgctxt "@action:button"
+msgid "Copy as Text"
+msgstr "Als Text kopieren"
+
+#: src/app/qml/OrderListDialog.qml:40
+#, kde-format
+msgctxt "@action:button"
+msgid "Save as CSV…"
+msgstr "Als CSV speichern …"
+
+#: src/app/qml/OrderListDialog.qml:53 src/render/exporters.cpp:434
+#, kde-format
+msgid ""
+"Everything this plan needs. Material you already have is not subtracted."
+msgstr ""
+"Alles, was dieser Plan braucht. Vorhandenes Material ist nicht abgezogen."
 
 #: src/render/exporters.cpp:723
 #, kde-format
@@ -1126,17 +1172,79 @@ msgctxt "@title:menu"
 msgid "Goal"
 msgstr "Ziel"
 
+#: src/app/qml/CompareDialog.qml:140
+#, kde-format
+msgid "1 part not placed"
+msgid_plural "%1 parts not placed"
+msgstr[0] "1 Teil nicht platziert"
+msgstr[1] "%1 Teile nicht platziert"
+
+#: src/app/qml/CompareDialog.qml:168
+#, kde-format
+msgctxt "@action:button this plan is shown in the main window"
+msgid "In Use"
+msgstr "Ausgewählt"
+
+#: src/app/qml/CompareDialog.qml:168
+#, kde-format
+msgctxt "@action:button show this plan in the main window"
+msgid "Use This Plan"
+msgstr "Diesen Plan nehmen"
+
 #: src/app/qml/ResultPage.qml:99
 #, kde-format
 msgctxt "@title:menu"
 msgid "First Cut"
 msgstr "Erster Schnitt"
 
+#: src/app/qml/ResultPage.qml:118
+#, kde-format
+msgctxt "@action:button"
+msgid "Compare Goals…"
+msgstr "Ziele vergleichen …"
+
+#: src/app/qml/ResultPage.qml:119
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Cost, waste and cuts of the plans for all goals side by side"
+msgstr "Kosten, Verschnitt und Schnitte der Pläne für alle Ziele nebeneinander"
+
 #: src/app/qml/ResultPage.qml:110
 #, kde-format
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr "Abbrechen"
+
+#: src/app/qml/CompareDialog.qml:53
+#, kde-format
+msgctxt "@action:button"
+msgid "Compare Again"
+msgstr "Neu vergleichen"
+
+#: src/app/qml/CompareDialog.qml:67
+#, kde-format
+msgid "Calculating a plan for each goal, one after the other…"
+msgstr "Für jedes Ziel wird nacheinander ein Plan berechnet …"
+
+#: src/app/qml/CompareDialog.qml:68
+#, kde-format
+msgid ""
+"The best value of each column is bold. Your plan only changes when you "
+"choose one of these."
+msgstr ""
+"Der beste Wert jeder Spalte ist fett. Der angezeigte Plan ändert sich erst, "
+"wenn einer davon ausgewählt wird."
+
+#: src/app/qml/CompareDialog.qml:79
+#, kde-format
+msgid "The input has changed since this comparison."
+msgstr "Die Eingabe hat sich seit diesem Vergleich geändert."
+
+#: src/app/qml/CompareDialog.qml:85
+#, kde-format
+msgid "These sheets or bars have no price and count as free: %1"
+msgstr ""
+"Diese Platten oder Stäbe haben keinen Preis und zählen als kostenlos: %1"
 
 #: src/app/qml/ResultPage.qml:116
 #, kde-format
@@ -1193,6 +1301,13 @@ msgstr "Verbrauchte Platten und Stäbe aus dem Lager entfernen"
 #, kde-format
 msgid "The input has changed since the last optimization."
 msgstr "Die Eingabe hat sich seit der letzten Optimierung geändert."
+
+#: src/app/qml/OrderListDialog.qml:66
+#, kde-format
+msgid "1 part is not in the plan, so the list is not complete."
+msgid_plural "%1 parts are not in the plan, so the list is not complete."
+msgstr[0] "1 Teil fehlt im Plan, die Liste ist deshalb nicht vollständig."
+msgstr[1] "%1 Teile fehlen im Plan, die Liste ist deshalb nicht vollständig."
 
 #: src/app/qml/ResultPage.qml:190 src/app/qml/ResultPage.qml:212
 #, kde-format
@@ -1405,6 +1520,24 @@ msgstr "Teile-Etiketten mit QR-Codes als PDF …"
 msgctxt "@action:inmenu"
 msgid "Parts List as CSV…"
 msgstr "Teileliste als CSV …"
+
+#: src/app/qml/Main.qml:305
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Order List as CSV…"
+msgstr "Bestellliste als CSV …"
+
+#: src/app/qml/Main.qml:312
+#, kde-format
+msgctxt "@action sheets, bars and edge bands to buy"
+msgid "Order List…"
+msgstr "Bestellliste …"
+
+#: src/app/qml/Main.qml:313
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Which sheets, bars and edge bands this plan needs"
+msgstr "Welche Platten, Stäbe und Kanten dieser Plan braucht"
 
 #: src/app/qml/Main.qml:305
 #, kde-format
@@ -1947,6 +2080,12 @@ msgctxt "@label statistics"
 msgid "Sheets"
 msgstr "Platten"
 
+#: src/app/qml/CompareDialog.qml:25
+#, kde-format
+msgctxt "@title:column sheet area not used by parts"
+msgid "Waste"
+msgstr "Verschnitt"
+
 #: src/app/qml/StatisticsBar.qml:44
 #, kde-format
 msgid "Total sheet area: %1"
@@ -2035,6 +2174,18 @@ msgstr "Fläche: %1. Verwertbare Stabreste: %2"
 msgctxt "@label statistics, bars used for linear cutting"
 msgid "Bars"
 msgstr "Stäbe"
+
+#: src/app/qml/CompareDialog.qml:30
+#, kde-format
+msgctxt "@title:column bar length not used by pieces"
+msgid "Bar waste"
+msgstr "Verschnitt Stäbe"
+
+#: src/app/qml/CompareDialog.qml:41
+#, kde-format
+msgctxt "@title:window"
+msgid "Compare Goals"
+msgstr "Ziele vergleichen"
 
 #: src/app/qml/StatisticsBar.qml:90
 #, kde-format
@@ -2593,6 +2744,11 @@ msgstr[1] "%1 Teile importiert."
 #, kde-format
 msgid "Exported %1"
 msgstr "%1 exportiert"
+
+#: src/app/projectcontroller.cpp:1437
+#, kde-format
+msgid "Order list copied"
+msgstr "Bestellliste kopiert"
 
 #: src/app/projectcontroller.cpp:1169
 #, kde-format

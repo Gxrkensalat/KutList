@@ -30,6 +30,8 @@ ecm_target_qml_sources(kutlist SOURCES
     qml/EdgesIcon.qml
     qml/PartSymbol.qml
     qml/EdgeDialog.qml
+    qml/CompareDialog.qml
+    qml/OrderListDialog.qml
 )
 
 # Built-in copy of the application icon, used when the icon theme does not

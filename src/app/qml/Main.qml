@@ -301,6 +301,21 @@ Kirigami.ApplicationWindow {
         onTriggered: exportDialog.start("csv")
     }
     Kirigami.Action {
+        id: exportOrderListAction
+        text: i18nc("@action:inmenu", "Order List as CSV…")
+        icon.name: "text-csv"
+        enabled: ProjectController.hasSolution
+        onTriggered: exportDialog.start("orderList")
+    }
+    Kirigami.Action {
+        id: orderListAction
+        text: i18nc("@action sheets, bars and edge bands to buy", "Order List…")
+        tooltip: i18nc("@info:tooltip", "Which sheets, bars and edge bands this plan needs")
+        icon.name: "view-list-text"
+        enabled: ProjectController.hasSolution
+        onTriggered: orderListDialog.open()
+    }
+    Kirigami.Action {
         id: exportImagesAction
         text: i18nc("@action:inmenu", "Sheets as SVG or PNG…")
         icon.name: "image-x-generic"
@@ -312,7 +327,7 @@ Kirigami.ApplicationWindow {
         text: i18nc("@action:inmenu", "Export")
         icon.name: "document-export"
         enabled: ProjectController.hasSolution
-        children: [exportPdfAction, exportLabelsAction, exportLabelsQrAction, exportCsvAction, exportImagesAction]
+        children: [exportPdfAction, exportLabelsAction, exportLabelsQrAction, exportCsvAction, exportOrderListAction, exportImagesAction]
     }
     Kirigami.Action {
         id: workshopAction
@@ -467,6 +482,7 @@ Kirigami.ApplicationWindow {
         optimizeAction: optimizeAction
         workshopAction: workshopAction
         exportPdfAction: exportPdfAction
+        orderListAction: orderListAction
         settingsAction: settingsAction
         mainMenuAction: mainMenuAction
     }
@@ -512,6 +528,11 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    OrderListDialog {
+        id: orderListDialog
+        onExportRequested: exportDialog.start("orderList")
+    }
+
     CsvImportDialog {
         id: csvImportDialog
     }
@@ -532,6 +553,7 @@ Kirigami.ApplicationWindow {
                 labels: "-labels.pdf",
                 labelsQr: "-labels.pdf",
                 csv: ".csv",
+                orderList: "-order-list.csv",
                 images: ".svg"
             }[k]
             if (folder !== "") {
@@ -546,6 +568,7 @@ Kirigami.ApplicationWindow {
         nameFilters: {
             switch (kind) {
             case "csv":
+            case "orderList":
                 return [i18n("CSV files (*.csv)")]
             case "images":
                 return [i18n("SVG images (*.svg)"), i18n("PNG images (*.png)")]
@@ -566,6 +589,9 @@ Kirigami.ApplicationWindow {
                 break
             case "csv":
                 ProjectController.exportCsv(selectedFile)
+                break
+            case "orderList":
+                ProjectController.exportOrderList(selectedFile)
                 break
             case "images":
                 ProjectController.exportImages(selectedFile)
